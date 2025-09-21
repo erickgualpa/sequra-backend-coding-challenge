@@ -20,6 +20,7 @@ class LoadOrdersSnapshot(
 ) : InitializingBean {
 
   private val logger = getLogger(this::class.java)
+  private val merchantIdsCache = mutableMapOf<String, UUID>()
 
   override fun afterPropertiesSet() {
     val start = Instant.now()
@@ -42,7 +43,9 @@ class LoadOrdersSnapshot(
             val createdAt = line[3].trim()
 
             transactionTemplate.execute {
-              val merchantId = mapMerchantReferenceToId(merchantReference)
+              val merchantId = merchantIdsCache.computeIfAbsent(merchantReference) {
+                mapMerchantReferenceToId(it)
+              }
               val command = CreateOrderCommand(
                   id = id,
                   merchantId = merchantId,
