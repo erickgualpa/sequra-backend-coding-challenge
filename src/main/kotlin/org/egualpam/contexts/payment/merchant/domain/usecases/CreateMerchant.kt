@@ -2,6 +2,7 @@ package org.egualpam.contexts.payment.merchant.domain.usecases
 
 import org.egualpam.contexts.payment.merchant.domain.Merchant
 import org.egualpam.contexts.payment.merchant.domain.MerchantRepository
+import org.egualpam.contexts.payment.shared.domain.isoLocalDateToUTC
 import java.time.Clock
 import java.util.UUID
 
@@ -10,11 +11,12 @@ class CreateMerchant(
   private val clock: Clock
 ) {
   fun execute(command: CreateMerchantCommand) {
+    val liveOn = isoLocalDateToUTC(command.liveOn)
     val merchant = Merchant.create(
         id = command.id,
         reference = command.reference,
         email = command.email,
-        liveOn = command.liveOn,
+        liveOn = liveOn,
         disbursementFrequency = command.disbursementFrequency,
         minimumMonthlyFee = command.minimumMonthlyFee,
         createdAt = clock.instant(),

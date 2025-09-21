@@ -2,9 +2,6 @@ package org.egualpam.contexts.payment.merchant.domain
 
 import java.math.BigDecimal
 import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneOffset
-import java.time.format.DateTimeFormatter.ISO_LOCAL_DATE
 import java.util.UUID
 
 class Merchant private constructor(
@@ -32,7 +29,7 @@ class Merchant private constructor(
       id: UUID,
       reference: String,
       email: String,
-      liveOn: String,
+      liveOn: Instant,
       disbursementFrequency: String,
       minimumMonthlyFee: String,
       createdAt: Instant
@@ -41,17 +38,12 @@ class Merchant private constructor(
           id = id,
           reference = reference,
           email = email,
-          liveOn = mapLiveOn(liveOn),
+          liveOn = liveOn,
           disbursementFrequency = MerchantDisbursementFrequency.from(disbursementFrequency),
           minimumMonthlyFee = minimumMonthlyFee.toBigDecimal(),
           createdAt = createdAt,
       )
     }
-
-    private fun mapLiveOn(value: String) =
-        LocalDate.parse(value, ISO_LOCAL_DATE)
-            .atStartOfDay()
-            .toInstant(ZoneOffset.UTC)
   }
 
   fun id() = id
