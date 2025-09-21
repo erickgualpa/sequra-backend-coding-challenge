@@ -5,6 +5,7 @@ import org.egualpam.contexts.payment.merchant.domain.usecases.CreateMerchant
 import org.egualpam.contexts.payment.shared.configuration.AbstractIntegrationTest
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.beans.factory.annotation.Value
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate
 import org.springframework.transaction.support.TransactionTemplate
@@ -14,6 +15,9 @@ import java.time.Instant
 import java.util.UUID
 
 class LoadMerchantSnapshotTestIT : AbstractIntegrationTest() {
+
+  @Value("\${snapshots.merchants}")
+  private lateinit var filename: String
 
   @Autowired
   private lateinit var transactionTemplate: TransactionTemplate
@@ -28,6 +32,7 @@ class LoadMerchantSnapshotTestIT : AbstractIntegrationTest() {
   fun `merchants are loaded from csv snapshot`() {
     // STEP 1 -> Trigger snapshot loading
     val testee = LoadMerchantSnapshot(
+        filename,
         transactionTemplate,
         createMerchant,
     )

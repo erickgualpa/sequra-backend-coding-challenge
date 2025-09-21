@@ -5,6 +5,7 @@ import org.egualpam.contexts.payment.merchant.domain.usecases.CreateMerchant
 import org.egualpam.contexts.payment.merchant.infrastructure.JdbcMerchantRepository
 import org.egualpam.contexts.payment.merchant.infrastructure.LoadMerchantSnapshot
 import org.springframework.beans.factory.InitializingBean
+import org.springframework.beans.factory.annotation.Value
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.context.annotation.Profile
@@ -23,9 +24,10 @@ class MerchantInfraConfiguration {
   @Bean("loadMerchantsSnapshot")
   @Profile("docker")
   fun loadMerchantsSnapshot(
+    @Value("\${snapshots.merchants}") filename: String,
     transactionTemplate: TransactionTemplate,
     createMerchant: CreateMerchant,
-  ): InitializingBean = LoadMerchantSnapshot(transactionTemplate, createMerchant)
+  ): InitializingBean = LoadMerchantSnapshot(filename, transactionTemplate, createMerchant)
 
   @Bean
   fun clock(): Clock = Clock.systemUTC()

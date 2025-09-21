@@ -12,6 +12,7 @@ import java.time.Instant
 import java.util.UUID
 
 class LoadMerchantSnapshot(
+  private val filename: String,
   private val transactionTemplate: TransactionTemplate,
   private val createMerchant: CreateMerchant
 ) : InitializingBean {
@@ -21,7 +22,7 @@ class LoadMerchantSnapshot(
   override fun afterPropertiesSet() {
     val start = Instant.now().toEpochMilli()
 
-    val resource = "snapshots/merchants.csv"
+    val resource = "snapshots/$filename"
 
     javaClass.getClassLoader()
         .getResourceAsStream(resource)
