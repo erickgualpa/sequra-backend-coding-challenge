@@ -2,13 +2,13 @@
 
 ## How to...
 
-Run tests
+Run tests❓
 
 ```sh
 make tests
 ```
 
-Setup environment
+Setup environment❓
 
 ```sh
 make env
