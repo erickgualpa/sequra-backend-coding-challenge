@@ -37,22 +37,20 @@ class LoadOrdersSnapshot(
 
           var line = csvReader.readNext()
           while (line != null) {
-            val id = line[0].trim()
+            val orderId = line[0].trim()
             val merchantReference = line[1].trim()
-            val amount = line[2].trim()
-            val createdAt = line[3].trim()
+            val orderAmount = line[2].trim()
+            val orderCreatedAt = line[3].trim()
 
-            transactionTemplate.execute {
-              val merchantId = merchantIdsCache.computeIfAbsent(merchantReference) {
-                mapMerchantReferenceToId(it)
-              }
-              val command = CreateOrderCommand(
-                  id = id,
-                  merchantId = merchantId,
-                  amount = amount,
-                  createdAt = createdAt,
+            try {
+              createOrder(
+                  id = orderId,
+                  merchantReference = merchantReference,
+                  amount = orderAmount,
+                  createdAt = orderCreatedAt,
               )
-              createOrder.execute(command)
+            } catch (e: Exception) {
+              logger.error("Error creating order $orderId", e)
             }
 
             line = csvReader.readNext()
@@ -61,6 +59,26 @@ class LoadOrdersSnapshot(
 
     val duration = Instant.now().minusMillis(start.toEpochMilli())
     logger.info("Loaded orders snapshot in {} ms", duration.toEpochMilli())
+  }
+
+  private fun createOrder(
+    id: String,
+    merchantReference: String,
+    amount: String,
+    createdAt: String
+  ) {
+    transactionTemplate.execute {
+      val merchantId = merchantIdsCache.computeIfAbsent(merchantReference) {
+        mapMerchantReferenceToId(it)
+      }
+      val command = CreateOrderCommand(
+          id = id,
+          merchantId = merchantId,
+          amount = amount,
+          createdAt = createdAt,
+      )
+      createOrder.execute(command)
+    }
   }
 
   fun mapMerchantReferenceToId(merchantReference: String): UUID {
