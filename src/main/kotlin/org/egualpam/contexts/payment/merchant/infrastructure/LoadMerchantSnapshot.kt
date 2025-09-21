@@ -38,24 +38,46 @@ class LoadMerchantSnapshot(
             val merchantReference = line[1].trim()
             val merchantEmail = line[2].trim()
             val merchantLiveOn = line[3].trim()
-            val disbursementFrequency = line[4].trim()
-            val minimumMonthlyFee = line[5].trim()
+            val merchantDisbursementFrequency = line[4].trim()
+            val merchantMinimumMonthlyFee = line[5].trim()
 
-            transactionTemplate.execute {
-              val command = CreateMerchantCommand(
-                  id = UUID.fromString(merchantId),
+            try {
+              createMerchant(
+                  id = merchantId,
                   reference = merchantReference,
                   email = merchantEmail,
                   liveOn = merchantLiveOn,
-                  disbursementFrequency = disbursementFrequency,
-                  minimumMonthlyFee = minimumMonthlyFee,
+                  disbursementFrequency = merchantDisbursementFrequency,
+                  minimumMonthlyFee = merchantMinimumMonthlyFee,
               )
-              createMerchant.execute(command)
+            } catch (e: Exception) {
+              logger.error("Error creating merchant $merchantId", e)
             }
           }
         }
 
     val duration = Instant.now().minusMillis(start).toEpochMilli()
     logger.info("Loaded merchants snapshot in {} ms", duration)
+  }
+
+  private fun createMerchant(
+    id: String,
+    reference: String,
+    email: String,
+    liveOn: String,
+    disbursementFrequency: String,
+    minimumMonthlyFee: String
+  ) {
+    transactionTemplate.execute {
+      val command = CreateMerchantCommand(
+          id = UUID.fromString(id),
+          reference = reference,
+          email = email,
+          liveOn = liveOn,
+          disbursementFrequency = disbursementFrequency,
+          minimumMonthlyFee = minimumMonthlyFee,
+      )
+      createMerchant.execute(command)
+    }
   }
 }
