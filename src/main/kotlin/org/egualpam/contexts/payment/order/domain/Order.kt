@@ -13,6 +13,9 @@ class Order private constructor(
   private val createdAt: Instant
 ) {
   companion object {
+
+    private const val PRECISION_DIGITS = 2
+
     fun load(
       id: String,
       merchantId: UUID,
@@ -27,15 +30,28 @@ class Order private constructor(
       amount: String,
       createdAt: Instant
     ): Order {
-      val amountInCents = amount.toBigDecimal().movePointRight(2).toBigInteger()
+      val amountInCents = scaledToCents(amount)
+
+      val commissionFee = when {
+        amountInCents >= scaledToCents("50")
+            && amountInCents < scaledToCents("300") -> BigDecimal("0.95")
+
+        amountInCents >= scaledToCents("300") -> BigDecimal("0.85")
+
+        else -> BigDecimal("1.00")
+      }
+
       return Order(
           id = id,
           merchantId = merchantId,
           amountInCents = amountInCents,
-          commissionFee = BigDecimal("0.95"), // TODO: Fixed, pending to add the logic to calculate commission fee
+          commissionFee = commissionFee,
           createdAt = createdAt,
       )
     }
+
+    private fun scaledToCents(value: String): BigInteger =
+        value.toBigDecimal().movePointRight(PRECISION_DIGITS).toBigInteger()
   }
 
   fun id() = id
