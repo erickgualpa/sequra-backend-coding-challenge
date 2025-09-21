@@ -11,6 +11,8 @@ import org.springframework.transaction.support.TransactionTemplate
 import java.io.InputStreamReader
 import java.time.Instant
 import java.util.UUID
+import java.util.concurrent.Executors
+import java.util.concurrent.locks.ReentrantLock
 
 class LoadOrdersSnapshot(
   private val filename: String,
@@ -20,42 +22,48 @@ class LoadOrdersSnapshot(
 ) : InitializingBean {
 
   private val logger = getLogger(this::class.java)
+  private val lock = ReentrantLock()
   private val merchantIdsCache = mutableMapOf<String, UUID>()
 
   override fun afterPropertiesSet() {
     val start = Instant.now()
     val resource = "snapshots/$filename"
 
-    javaClass.getClassLoader()
-        .getResourceAsStream(resource)
-        ?.use { inputStream ->
-          val csvParser = CSVParserBuilder().withSeparator(';').build()
-          val csvReader = CSVReaderBuilder(InputStreamReader(inputStream))
-              .withSkipLines(1) // Skip header line
-              .withCSVParser(csvParser)
-              .build()
+    Executors.newFixedThreadPool(4).use { pool ->
+      javaClass.getClassLoader()
+          .getResourceAsStream(resource)
+          ?.use { inputStream ->
+            val csvParser = CSVParserBuilder().withSeparator(';').build()
+            val csvReader = CSVReaderBuilder(InputStreamReader(inputStream))
+                .withSkipLines(1) // Skip header line
+                .withCSVParser(csvParser)
+                .build()
 
-          var line = csvReader.readNext()
-          while (line != null) {
-            val orderId = line[0].trim()
-            val merchantReference = line[1].trim()
-            val orderAmount = line[2].trim()
-            val orderCreatedAt = line[3].trim()
+            var line = csvReader.readNext()
+            while (line != null) {
+              val orderId = line[0].trim()
+              val merchantReference = line[1].trim()
+              val orderAmount = line[2].trim()
+              val orderCreatedAt = line[3].trim()
 
-            try {
-              createOrder(
-                  id = orderId,
-                  merchantReference = merchantReference,
-                  amount = orderAmount,
-                  createdAt = orderCreatedAt,
-              )
-            } catch (e: Exception) {
-              logger.error("Error creating order $orderId", e)
+              pool.submit {
+                try {
+                  createOrder(
+                      id = orderId,
+                      merchantReference = merchantReference,
+                      amount = orderAmount,
+                      createdAt = orderCreatedAt,
+                  )
+                } catch (e: Exception) {
+                  logger.error("Error creating order $orderId", e)
+                  lock.unlock()
+                }
+              }
+
+              line = csvReader.readNext()
             }
-
-            line = csvReader.readNext()
           }
-        }
+    }
 
     val duration = Instant.now().minusMillis(start.toEpochMilli())
     logger.info("Loaded orders snapshot in {} ms", duration.toEpochMilli())
@@ -68,9 +76,11 @@ class LoadOrdersSnapshot(
     createdAt: String
   ) {
     transactionTemplate.execute {
+      lock.lock()
       val merchantId = merchantIdsCache.computeIfAbsent(merchantReference) {
         mapMerchantReferenceToId(it)
       }
+      lock.unlock()
       val command = CreateOrderCommand(
           id = id,
           merchantId = merchantId,
