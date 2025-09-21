@@ -1,4 +1,4 @@
-package org.egualpam.contexts.payment.shared.configuration
+package org.egualpam.contexts.payment.shared.infrastructure.configuration
 
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertNotNull

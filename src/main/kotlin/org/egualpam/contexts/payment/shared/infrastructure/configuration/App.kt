@@ -1,4 +1,4 @@
-package org.egualpam.contexts.payment.shared.configuration
+package org.egualpam.contexts.payment.shared.infrastructure.configuration
 
 import org.springframework.boot.autoconfigure.SpringBootApplication
 import org.springframework.boot.runApplication

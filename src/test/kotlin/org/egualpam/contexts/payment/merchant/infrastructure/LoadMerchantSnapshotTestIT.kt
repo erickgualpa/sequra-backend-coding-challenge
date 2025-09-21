@@ -2,7 +2,7 @@ package org.egualpam.contexts.payment.merchant.infrastructure
 
 import org.assertj.core.api.Assertions.assertThat
 import org.egualpam.contexts.payment.merchant.domain.usecases.CreateMerchant
-import org.egualpam.contexts.payment.shared.configuration.AbstractIntegrationTest
+import org.egualpam.contexts.payment.shared.infrastructure.configuration.AbstractIntegrationTest
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.beans.factory.annotation.Value

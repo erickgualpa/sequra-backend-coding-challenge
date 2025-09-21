@@ -1,4 +1,4 @@
-package org.egualpam.contexts.payment.shared.configuration
+package org.egualpam.contexts.payment.shared.infrastructure.configuration
 
 import org.egualpam.contexts.payment.e2e.helper.MerchantTestRepository
 import org.junit.jupiter.api.BeforeEach
