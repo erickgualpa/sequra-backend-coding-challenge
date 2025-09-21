@@ -11,7 +11,6 @@ import org.springframework.context.annotation.Configuration
 import org.springframework.context.annotation.Profile
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate
 import org.springframework.transaction.support.TransactionTemplate
-import java.time.Clock
 
 @Configuration
 class MerchantInfraConfiguration {
@@ -28,7 +27,4 @@ class MerchantInfraConfiguration {
     transactionTemplate: TransactionTemplate,
     createMerchant: CreateMerchant,
   ): InitializingBean = LoadMerchantSnapshot(filename, transactionTemplate, createMerchant)
-
-  @Bean
-  fun clock(): Clock = Clock.systemUTC()
 }
