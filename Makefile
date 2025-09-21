@@ -1,0 +1,30 @@
+# Colors for prettier output
+GREEN := \033[0;32m
+NC := \033[0m
+
+# Default target
+.DEFAULT_GOAL := help
+
+.PHONY: help tests env
+
+# ------------------------
+# Help
+# ------------------------
+help:
+	@echo "${GREEN}Available targets:${NC}"
+	@echo "  tests                      Run tests"
+	@echo "  env                        Setup containerized environment"
+
+# ------------------------
+# Run tests
+# ------------------------
+tests:
+	./mvnw clean verify
+
+# ------------------------
+# Setup environment
+# ------------------------
+env:
+	docker compose down || true
+	./mvnw -DskipTests spring-boot:build-image
+	docker compose up -d

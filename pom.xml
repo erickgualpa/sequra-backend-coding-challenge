@@ -12,8 +12,9 @@
     </parent>
 
     <groupId>org.egualpam.contexts.payment</groupId>
-    <artifactId>sequra-backend-coding-challenge</artifactId>
+    <artifactId>disbursement-processor-app</artifactId>
     <version>0.0.1-SNAPSHOT</version>
+    <name>disbursement-processor-app</name>
 
     <properties>
         <java.version>21</java.version>

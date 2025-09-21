@@ -1,0 +1,12 @@
+services:
+  app:
+    image: disbursement-processor-app:0.0.1-SNAPSHOT
+    ports:
+      - "8080"
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+    networks:
+      - backend-network
+networks:
+  backend-network:
+    driver: bridge
