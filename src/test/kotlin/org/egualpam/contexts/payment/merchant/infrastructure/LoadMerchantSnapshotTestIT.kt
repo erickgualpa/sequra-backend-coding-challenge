@@ -26,12 +26,14 @@ class LoadMerchantSnapshotTestIT : AbstractIntegrationTest() {
 
   @Test
   fun `merchants are loaded from csv snapshot`() {
+    // STEP 1 -> Trigger snapshot loading
     val testee = LoadMerchantSnapshot(
         transactionTemplate,
         createMerchant,
     )
     testee.afterPropertiesSet()
 
+    // STEP 2 -> Check the number of orders loaded
     val countQuery = "SELECT COUNT(*) FROM merchant;"
     val count = jdbcTemplate.queryForObject(
         countQuery,
@@ -41,6 +43,7 @@ class LoadMerchantSnapshotTestIT : AbstractIntegrationTest() {
 
     assertThat(count).isEqualTo(50)
 
+    // STEP 3 -> Check details from a single order
     val singleMerchantQuery =
         """
         SELECT *

@@ -6,6 +6,7 @@ import org.springframework.boot.runApplication
 @SpringBootApplication(
     scanBasePackages = [
       "org.egualpam.contexts.payment.merchant.infrastructure.configuration",
+      "org.egualpam.contexts.payment.order.infrastructure.configuration",
     ],
 )
 class App

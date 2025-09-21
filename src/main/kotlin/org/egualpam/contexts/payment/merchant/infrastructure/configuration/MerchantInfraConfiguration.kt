@@ -20,7 +20,7 @@ class MerchantInfraConfiguration {
     jdbcTemplate: NamedParameterJdbcTemplate
   ): MerchantRepository = JdbcMerchantRepository(jdbcTemplate)
 
-  @Bean
+  @Bean("loadMerchantsSnapshot")
   @Profile("docker")
   fun loadMerchantsSnapshot(
     transactionTemplate: TransactionTemplate,
