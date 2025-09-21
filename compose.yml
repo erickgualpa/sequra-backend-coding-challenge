@@ -1,4 +1,14 @@
 services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: docker-user
+      POSTGRES_PASSWORD: docker-password
+      POSTGRES_DB: dpa
+    ports:
+      - "5432:5432"
+    networks:
+      - backend-network
   app:
     image: disbursement-processor-app:0.0.1-SNAPSHOT
     ports:
