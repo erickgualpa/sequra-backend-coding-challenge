@@ -5,6 +5,7 @@ import org.egualpam.contexts.payment.disbursement.domain.DisbursementRepository
 import org.egualpam.contexts.payment.merchant.domain.MerchantDisbursementFrequency
 import org.egualpam.contexts.payment.merchant.domain.MerchantDisbursementFrequency.WEEKLY
 import org.egualpam.contexts.payment.order.domain.OrderRepository
+import org.egualpam.contexts.payment.order.domain.exceptions.OrderNotFound
 import java.time.Clock
 import java.time.Instant
 import java.time.OffsetDateTime
@@ -61,7 +62,7 @@ class CalculateDisbursementsInBulk(
 
       val orders = orderIds.map { orderId ->
         // TODO: Consider allowing find multiple orders at once
-        val order = orderRepository.find(orderId) ?: TODO()
+        val order = orderRepository.find(orderId) ?: throw OrderNotFound(orderId)
         order.assignDisbursement(disbursementId)
         order
       }

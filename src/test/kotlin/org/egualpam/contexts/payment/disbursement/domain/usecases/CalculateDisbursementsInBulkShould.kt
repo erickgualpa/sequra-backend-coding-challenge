@@ -5,7 +5,9 @@ import org.egualpam.contexts.payment.disbursement.domain.Disbursement
 import org.egualpam.contexts.payment.disbursement.domain.DisbursementRepository
 import org.egualpam.contexts.payment.order.domain.Order
 import org.egualpam.contexts.payment.order.domain.OrderRepository
+import org.egualpam.contexts.payment.order.domain.exceptions.OrderNotFound
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.doReturn
@@ -214,9 +216,7 @@ class CalculateDisbursementsInBulkShould {
           createdAt = Instant.parse(DEFAULT_CREATION_DATE),
       )
     }
-    val clock = mock<Clock> {
-      on { instant() } doReturn Instant.parse(DEFAULT_CREATION_DATE)
-    }
+    val clock = mock<Clock>()
     val testee = CalculateDisbursementsInBulk(orderRepository, disbursementRepository, clock)
 
     // When
@@ -230,5 +230,43 @@ class CalculateDisbursementsInBulkShould {
 
     // Then
     verify(disbursementRepository, never()).save(any<Disbursement>())
+  }
+
+  @Test
+  fun `throw domain exception when order is not found`() {
+    // Given
+    val merchantId = randomUUID()
+    val merchantLiveOn = Instant.parse("2024-01-01T00:00:00Z") // Monday
+    val merchantDisbursementFrequency = "WEEKLY"
+
+    val orderId = randomUUID().toString()
+
+    val orders = setOf(
+        CalculateDisbursementsInBulkCommand.Order(
+            id = orderId,
+            createdAt = Instant.parse("2025-01-01T00:00:00Z"),
+        ),
+    )
+
+    val orderRepository = mock<OrderRepository> {
+      on { find(orderId) } doReturn null
+    }
+    val disbursementRepository = mock<DisbursementRepository>()
+    val clock = mock<Clock> {
+      on { instant() } doReturn Instant.parse(DEFAULT_CREATION_DATE)
+    }
+    val testee = CalculateDisbursementsInBulk(orderRepository, disbursementRepository, clock)
+
+    // When
+    val command = CalculateDisbursementsInBulkCommand(
+        merchantId = merchantId,
+        merchantLiveOn = merchantLiveOn,
+        merchantDisbursementFrequency = merchantDisbursementFrequency,
+        orders = orders,
+    )
+    val exception = assertThrows<OrderNotFound> { testee.execute(command) }
+
+    // Then
+    assertThat(exception).hasMessage("Order with id [$orderId] not found")
   }
 }
