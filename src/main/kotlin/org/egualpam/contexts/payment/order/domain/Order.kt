@@ -10,7 +10,8 @@ class Order private constructor(
   private val merchantId: UUID,
   private val amountInCents: BigInteger,
   private val commissionFee: BigDecimal,
-  private val createdAt: Instant
+  private var disbursementId: UUID?,
+  private val createdAt: Instant,
 ) {
   companion object {
 
@@ -21,8 +22,16 @@ class Order private constructor(
       merchantId: UUID,
       amountInCents: BigInteger,
       commissionFee: BigDecimal,
-      createdAt: Instant
-    ) = Order(id, merchantId, amountInCents, commissionFee, createdAt)
+      createdAt: Instant,
+      disbursementId: UUID? = null, // TODO: Remove null default
+    ) = Order(
+        id = id,
+        merchantId = merchantId,
+        amountInCents = amountInCents,
+        commissionFee = commissionFee,
+        createdAt = createdAt,
+        disbursementId = disbursementId,
+    )
 
     fun create(
       id: String,
@@ -47,11 +56,16 @@ class Order private constructor(
           amountInCents = amountInCents,
           commissionFee = commissionFee,
           createdAt = createdAt,
+          disbursementId = null,
       )
     }
 
     private fun scaledToCents(value: String): BigInteger =
         value.toBigDecimal().movePointRight(PRECISION_DIGITS).toBigInteger()
+  }
+
+  fun assignDisbursement(disbursementId: UUID) {
+    this.disbursementId = disbursementId
   }
 
   fun id() = id

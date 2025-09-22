@@ -1,0 +1,103 @@
+package org.egualpam.contexts.payment.disbursement.domain.usecases
+
+import org.assertj.core.api.Assertions.assertThat
+import org.egualpam.contexts.payment.disbursement.domain.Disbursement
+import org.egualpam.contexts.payment.disbursement.domain.DisbursementRepository
+import org.egualpam.contexts.payment.order.domain.Order
+import org.egualpam.contexts.payment.order.domain.OrderRepository
+import org.junit.jupiter.api.Test
+import org.mockito.kotlin.argumentCaptor
+import org.mockito.kotlin.doReturn
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.verify
+import java.math.BigDecimal
+import java.math.BigInteger
+import java.time.Clock
+import java.time.Instant
+import java.util.UUID
+import java.util.UUID.randomUUID
+
+class CalculateDisbursementsInBulkShould {
+
+  companion object {
+    private const val DEFAULT_CREATION_DATE = "2025-01-01T00:00:00Z"
+  }
+
+  @Test
+  fun `calculate disbursements in bulk`() {
+    // Given
+    val merchantId = randomUUID()
+    val merchantLiveOn = Instant.parse("2024-01-01T00:00:00Z") // Monday
+    val merchantDisbursementFrequency = "WEEKLY"
+
+    val orderId = randomUUID().toString()
+    val orderAmountInCents = BigInteger("10229")
+    val orderCommissionFee = BigDecimal("0.95")
+    val orderCreatedAt = Instant.parse("2025-01-01T00:00:00Z") // Wednesday
+
+    val orders = setOf(
+        CalculateDisbursementsInBulkCommand.Order(
+            id = orderId,
+            createdAt = orderCreatedAt,
+        ),
+    )
+
+    val orderRepository = mock<OrderRepository> {
+      on { find(orderId) } doReturn Order.load(
+          id = orderId,
+          merchantId = merchantId,
+          amountInCents = orderAmountInCents,
+          commissionFee = orderCommissionFee,
+          createdAt = orderCreatedAt,
+          disbursementId = null,
+      )
+    }
+    val disbursementRepository = mock<DisbursementRepository>()
+    val clock = mock<Clock> {
+      on { instant() } doReturn Instant.parse(DEFAULT_CREATION_DATE)
+    }
+    val testee = CalculateDisbursementsInBulk(orderRepository, disbursementRepository, clock)
+
+    // When
+    val command = CalculateDisbursementsInBulkCommand(
+        merchantId = merchantId,
+        merchantLiveOn = merchantLiveOn,
+        merchantDisbursementFrequency = merchantDisbursementFrequency,
+        orders = orders,
+    )
+    testee.execute(command)
+
+    // Then
+    val expectedPaymentDate = Instant.parse("2025-01-06T08:00:00Z")
+    val expectedDisbursementId = UUID.nameUUIDFromBytes(
+        "${merchantId}__${expectedPaymentDate}".toByteArray(),
+    )
+    val expectedDisbursement = Disbursement.load(
+        id = expectedDisbursementId,
+        merchantId = merchantId,
+        paymentDate = expectedPaymentDate,
+        createdAt = Instant.parse(DEFAULT_CREATION_DATE),
+    )
+    argumentCaptor<Disbursement> {
+      verify(disbursementRepository).save(capture())
+      assertThat(firstValue).usingRecursiveComparison().isEqualTo(expectedDisbursement)
+    }
+
+    val expectedOrder = Order.load(
+        id = orderId,
+        merchantId = merchantId,
+        amountInCents = orderAmountInCents,
+        commissionFee = orderCommissionFee,
+        createdAt = orderCreatedAt,
+        disbursementId = expectedDisbursementId,
+    )
+    argumentCaptor<List<Order>> {
+      verify(orderRepository).save(capture())
+      assertThat(firstValue).hasSize(1).first().satisfies(
+          {
+            assertThat(it).usingRecursiveComparison().isEqualTo(expectedOrder)
+          },
+      )
+    }
+  }
+}

@@ -9,6 +9,11 @@ import java.sql.Timestamp
 class JdbcOrderRepository(
   private val jdbcTemplate: NamedParameterJdbcTemplate
 ) : OrderRepository {
+
+  override fun find(id: String): Order {
+    TODO("Not yet implemented")
+  }
+
   override fun save(order: Order) {
     val sql =
         """
@@ -32,5 +37,9 @@ class JdbcOrderRepository(
             .addValue("createdAt", Timestamp.from(order.createdAt()))
 
     jdbcTemplate.update(sql, sqlParams)
+  }
+
+  override fun save(orders: List<Order>) {
+    TODO("Not yet implemented")
   }
 }
