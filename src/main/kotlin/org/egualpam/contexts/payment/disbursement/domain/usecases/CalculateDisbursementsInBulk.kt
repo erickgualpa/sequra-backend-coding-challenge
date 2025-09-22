@@ -36,7 +36,7 @@ class CalculateDisbursementsInBulk(
                 merchantLiveOn = command.merchantLiveOn,
             )
 
-            else -> TODO()
+            else -> it.createdAt.dateTimeAtUTC()
           }
 
       val paymentDateTime = paymentDate.withHour(DISBURSEMENT_PAYMENT_HOUR).toInstant()
