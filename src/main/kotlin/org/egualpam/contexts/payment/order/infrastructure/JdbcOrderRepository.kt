@@ -20,6 +20,7 @@ class JdbcOrderRepository(
             :commissionFee,
             :createdAt
         )
+        ON CONFLICT (id) DO NOTHING;
         """.trimIndent()
 
     val sqlParams =
