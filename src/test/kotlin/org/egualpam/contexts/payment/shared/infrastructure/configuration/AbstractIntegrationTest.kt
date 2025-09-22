@@ -1,5 +1,6 @@
 package org.egualpam.contexts.payment.shared.infrastructure.configuration
 
+import org.egualpam.contexts.payment.disbursement.domain.usecases.CalculateDisbursementsInBulk
 import org.egualpam.contexts.payment.e2e.helper.MerchantTestRepository
 import org.egualpam.contexts.payment.e2e.helper.OrderTestRepository
 import org.junit.jupiter.api.BeforeEach
@@ -10,6 +11,7 @@ import org.springframework.boot.test.context.SpringBootTest.WebEnvironment.RANDO
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection
 import org.springframework.context.annotation.Import
 import org.springframework.test.context.ActiveProfiles
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean
 import org.springframework.test.web.servlet.MockMvc
 import org.testcontainers.containers.PostgreSQLContainer
 
@@ -36,6 +38,9 @@ abstract class AbstractIntegrationTest {
 
   @Autowired
   protected lateinit var orderTestRepository: OrderTestRepository
+
+  @MockitoSpyBean
+  protected lateinit var calculateDisbursementsInBulk: CalculateDisbursementsInBulk
 
   @BeforeEach
   fun setUp() {

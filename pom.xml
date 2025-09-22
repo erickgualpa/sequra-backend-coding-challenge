@@ -94,6 +94,13 @@
             <version>1.21.3</version>
             <scope>test</scope>
         </dependency>
+
+        <dependency>
+            <groupId>org.awaitility</groupId>
+            <artifactId>awaitility</artifactId>
+            <version>4.3.0</version>
+            <scope>test</scope>
+        </dependency>
         <!--  End of Testing dependencies  -->
 
     </dependencies>
@@ -131,6 +138,7 @@
                 </executions>
                 <configuration>
                     <includes>
+                        <include>**/*Journey</include>
                         <include>**/*Feature</include>
                         <include>**/*IT</include>
                     </includes>

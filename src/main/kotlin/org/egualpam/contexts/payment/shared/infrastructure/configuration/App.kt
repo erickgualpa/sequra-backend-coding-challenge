@@ -8,6 +8,7 @@ import org.springframework.boot.runApplication
       "org.egualpam.contexts.payment.merchant.infrastructure.configuration",
       "org.egualpam.contexts.payment.order.infrastructure.configuration",
       "org.egualpam.contexts.payment.order.infrastructure.rest",
+      "org.egualpam.contexts.payment.disbursement.infrastructure.configuration",
       "org.egualpam.contexts.payment.shared.infrastructure.configuration",
       "org.egualpam.contexts.payment.shared.infrastructure.rest",
     ],

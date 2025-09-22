@@ -1,3 +1,6 @@
+tasks:
+  calculate-disbursements-in-bulk:
+    fixed-delay: 1000
 snapshots:
   merchants: merchants.csv
   orders: orders.csv

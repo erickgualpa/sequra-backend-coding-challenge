@@ -1,2 +1,5 @@
+tasks:
+  calculate-disbursements-in-bulk:
+    fixed-delay: 250
 snapshots:
   orders: test-orders.csv
