@@ -1,8 +1,9 @@
-package org.egualpam.contexts.payment.disbursement.infrastructure
+package org.egualpam.contexts.payment.disbursement.infrastructure.scheduling
 
 import org.egualpam.contexts.payment.disbursement.domain.usecases.CalculateDisbursementsInBulk
 import org.egualpam.contexts.payment.disbursement.domain.usecases.CalculateDisbursementsInBulkCommand
-import org.slf4j.LoggerFactory.getLogger
+import org.egualpam.contexts.payment.disbursement.domain.usecases.CalculateDisbursementsInBulkCommand.Order
+import org.slf4j.LoggerFactory
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate
 import org.springframework.scheduling.annotation.Scheduled
@@ -16,10 +17,11 @@ class CalculateDisbursementsInBulkTask(
   private val calculateDisbursementsInBulk: CalculateDisbursementsInBulk
 ) {
 
-  private val logger = getLogger(this::class.java)
+  private val logger = LoggerFactory.getLogger(this::class.java)
 
   @Scheduled(fixedDelayString = "\${tasks.calculate-disbursements-in-bulk.fixed-delay}")
   fun run() {
+    // TODO: ˚Make this view loading a use case
     val query =
         """
         SELECT 
@@ -48,7 +50,7 @@ class CalculateDisbursementsInBulkTask(
         val orders = rows.map { row ->
           val orderId = row["order_id"] as String
           val orderCreatedAt = row["order_created_at"] as Timestamp
-          CalculateDisbursementsInBulkCommand.Order(
+          Order(
               id = orderId,
               createdAt = orderCreatedAt.toInstant(),
           )

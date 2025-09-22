@@ -1,7 +1,7 @@
 package org.egualpam.contexts.payment.disbursement.infrastructure.configuration
 
 import org.egualpam.contexts.payment.disbursement.domain.usecases.CalculateDisbursementsInBulk
-import org.egualpam.contexts.payment.disbursement.infrastructure.CalculateDisbursementsInBulkTask
+import org.egualpam.contexts.payment.disbursement.infrastructure.scheduling.CalculateDisbursementsInBulkTask
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate
