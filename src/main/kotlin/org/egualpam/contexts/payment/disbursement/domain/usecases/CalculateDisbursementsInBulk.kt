@@ -10,6 +10,7 @@ import java.time.Clock
 import java.time.Instant
 import java.time.OffsetDateTime
 import java.time.ZoneOffset.UTC
+import java.time.temporal.ChronoUnit.DAYS
 import java.util.UUID
 
 class CalculateDisbursementsInBulk(
@@ -28,17 +29,25 @@ class CalculateDisbursementsInBulk(
         MerchantDisbursementFrequency.valueOf(command.merchantDisbursementFrequency)
 
     val ordersByPaymentDate = command.orders.groupBy {
+      var orderCreatedAt = it.createdAt.dateTimeAtUTC()
+
+      if (orderCreatedAt.hour >= DISBURSEMENT_PAYMENT_HOUR) {
+        orderCreatedAt = orderCreatedAt.plusDays(1)
+      }
+
       val paymentDate =
           when (merchantDisbursementFrequency) {
             WEEKLY -> calculatePaymentDateGivenWeeklyFrequency(
-                orderCreatedAt = it.createdAt,
-                merchantLiveOn = command.merchantLiveOn,
+                orderCreatedAt = orderCreatedAt,
+                merchantLiveOn = command.merchantLiveOn.dateTimeAtUTC(),
             )
 
-            else -> it.createdAt.dateTimeAtUTC()
+            else -> orderCreatedAt
           }
 
-      paymentDate.withHour(DISBURSEMENT_PAYMENT_HOUR).toInstant()
+      paymentDate
+          .truncatedTo(DAYS)
+          .withHour(DISBURSEMENT_PAYMENT_HOUR).toInstant()
     }
 
     ordersByPaymentDate.forEach { (paymentDate, orders) ->
@@ -67,12 +76,12 @@ class CalculateDisbursementsInBulk(
   }
 
   private fun calculatePaymentDateGivenWeeklyFrequency(
-    orderCreatedAt: Instant,
-    merchantLiveOn: Instant
+    orderCreatedAt: OffsetDateTime,
+    merchantLiveOn: OffsetDateTime,
   ): OffsetDateTime {
-    val paymentDayOfWeek = merchantLiveOn.dateTimeAtUTC().dayOfWeek
+    val paymentDayOfWeek = merchantLiveOn.dayOfWeek
 
-    var paymentDate = orderCreatedAt.dateTimeAtUTC()
+    var paymentDate = orderCreatedAt
     while (!paymentDate.dayOfWeek.equals(paymentDayOfWeek)) {
       paymentDate = paymentDate.plusDays(1)
     }
