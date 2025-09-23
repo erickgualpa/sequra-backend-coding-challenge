@@ -2,15 +2,17 @@ package org.egualpam.contexts.payment.journey
 
 import org.assertj.core.api.Assertions.assertThat
 import org.awaitility.Awaitility.await
-import org.egualpam.contexts.payment.disbursement.domain.usecases.CalculateDisbursementsInBulkCommand
 import org.egualpam.contexts.payment.shared.infrastructure.configuration.AbstractIntegrationTest
 import org.junit.jupiter.api.Test
-import org.mockito.kotlin.argumentCaptor
-import org.mockito.kotlin.atLeastOnce
-import org.mockito.kotlin.verify
+import org.junit.jupiter.api.assertNotNull
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 import org.testcontainers.shaded.org.apache.commons.lang3.RandomStringUtils.randomAlphanumeric
+import java.sql.Timestamp
+import java.time.DayOfWeek.MONDAY
+import java.time.Instant
+import java.time.ZoneOffset.UTC
+import java.util.UUID
 import java.util.UUID.randomUUID
 import java.util.concurrent.TimeUnit.SECONDS
 
@@ -25,7 +27,7 @@ class CreateOrderJourney : AbstractIntegrationTest() {
         id = merchantId,
         reference = randomAlphanumeric(10),
         email = "merchant@email.com",
-        liveOn = "2024-01-01",
+        liveOn = "2024-01-01", // Monday
         disbursementFrequency = "WEEKLY",
         minimumMonthlyFee = "0.0",
     )
@@ -33,7 +35,7 @@ class CreateOrderJourney : AbstractIntegrationTest() {
     // STEP 2 -> Create order
     val orderId = randomUUID().toString()
     val orderAmount = "100.00"
-    val orderCreatedAt = "2025-01-01"
+    val orderCreatedAt = "2025-01-01" // Wednesday
 
     val request =
         """
@@ -55,21 +57,21 @@ class CreateOrderJourney : AbstractIntegrationTest() {
 
     // STEP 3 -> Check order has disbursement assigned
     await().atMost(5, SECONDS).untilAsserted {
-      /*val disbursementId = orderTestRepository.find(orderId)?.get("disbursement_id")
-      assertNotNull(disbursementId)*/
-      argumentCaptor<CalculateDisbursementsInBulkCommand> {
-        verify(calculateDisbursementsInBulk, atLeastOnce()).execute(capture())
-        assertThat(firstValue.merchantId).isEqualTo(merchantId)
-        assertThat(firstValue.merchantLiveOn.toString()).isEqualTo("2024-01-01T00:00:00Z")
-        assertThat(firstValue.merchantDisbursementFrequency).isEqualTo("WEEKLY")
+      val disbursementId = orderTestRepository.find(orderId)?.get("disbursement_id")
+      assertNotNull(disbursementId)
+      val disbursement = disbursementTestRepository.find(disbursementId as UUID)
+      assertThat(disbursement).satisfies(
+          {
+            assertThat(it["merchant_id"]).isEqualTo(merchantId)
 
-        assertThat(firstValue.orders).hasSize(1).first().satisfies(
-            {
-              assertThat(it.id).isEqualTo(orderId)
-              assertThat(it.createdAt.toString()).isEqualTo("2025-01-01T00:00:00Z")
-            },
-        )
-      }
+            val paymentDate = it["payment_date"] as Timestamp
+            val expectedPaymentDate = Instant.parse("2025-01-06T08:00:00Z")
+            assertThat(paymentDate.toInstant()).isEqualTo(expectedPaymentDate)
+
+            val actualPaymentDayOfWeek = paymentDate.toInstant().atOffset(UTC).dayOfWeek
+            assertThat(actualPaymentDayOfWeek).isEqualTo(MONDAY)
+          },
+      )
     }
   }
 }

@@ -2,16 +2,48 @@ package org.egualpam.contexts.payment.order.infrastructure
 
 import org.egualpam.contexts.payment.order.domain.Order
 import org.egualpam.contexts.payment.order.domain.OrderRepository
+import org.springframework.dao.EmptyResultDataAccessException
+import org.springframework.jdbc.core.RowMapper
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate
+import java.math.BigInteger
 import java.sql.Timestamp
+import java.util.UUID
 
 class JdbcOrderRepository(
   private val jdbcTemplate: NamedParameterJdbcTemplate
 ) : OrderRepository {
 
-  override fun find(id: String): Order {
-    TODO("Not yet implemented")
+  override fun find(id: String): Order? {
+    val query =
+        """
+        SELECT id, merchant_id, amount_in_cents, commission_fee, disbursement_id, created_at
+        FROM orders
+        WHERE id = :id
+        """.trimIndent()
+
+    val rowMapper = RowMapper { rs, _ ->
+      val id = rs.getString("id")
+      val merchantId = rs.getString("merchant_id")
+      val amountInCents = rs.getLong("amount_in_cents")
+      val commissionFee = rs.getBigDecimal("commission_fee")
+      val disbursementId: String? = rs.getString("disbursement_id")
+      val createdAt = rs.getTimestamp("created_at")
+      Order.load(
+          id = id,
+          merchantId = UUID.fromString(merchantId),
+          amountInCents = BigInteger.valueOf(amountInCents),
+          commissionFee = commissionFee,
+          createdAt = createdAt.toInstant(),
+          disbursementId = disbursementId?.let { UUID.fromString(it) },
+      )
+    }
+
+    return try {
+      jdbcTemplate.queryForObject(query, MapSqlParameterSource("id", id), rowMapper)
+    } catch (_: EmptyResultDataAccessException) {
+      null
+    }
   }
 
   override fun save(order: Order) {
@@ -40,6 +72,31 @@ class JdbcOrderRepository(
   }
 
   override fun save(orders: List<Order>) {
-    TODO("Not yet implemented")
+    if (orders.isEmpty()) return
+
+    val sql =
+        """
+        INSERT INTO orders (
+          id, merchant_id, amount_in_cents, commission_fee, created_at, disbursement_id
+        )
+        VALUES (
+          :id, :merchantId, :amountInCents, :commissionFee, :createdAt, :disbursementId
+        )
+        ON CONFLICT (id) DO UPDATE SET
+          disbursement_id = EXCLUDED.disbursement_id
+        """.trimIndent()
+
+    val params = orders.map { order ->
+      mapOf<String, Any?>(
+          "id" to order.id(),
+          "merchantId" to order.merchantId(),
+          "amountInCents" to order.amountInCents(),
+          "commissionFee" to order.commissionFee(),
+          "disbursementId" to order.disbursementId(),
+          "createdAt" to Timestamp.from(order.createdAt()),
+      )
+    }.toTypedArray()
+
+    jdbcTemplate.batchUpdate(sql, params)
   }
 }

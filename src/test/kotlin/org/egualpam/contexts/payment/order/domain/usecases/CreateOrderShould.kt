@@ -44,6 +44,7 @@ class CreateOrderShould {
         amountInCents = BigInteger("10229"),
         commissionFee = BigDecimal("0.95"),
         createdAt = Instant.parse("2023-01-01T00:00:00Z"),
+        disbursementId = null,
     )
     argumentCaptor<Order> {
       verify(repository).save(capture())

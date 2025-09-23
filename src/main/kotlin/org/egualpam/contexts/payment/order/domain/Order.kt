@@ -23,7 +23,7 @@ class Order private constructor(
       amountInCents: BigInteger,
       commissionFee: BigDecimal,
       createdAt: Instant,
-      disbursementId: UUID? = null, // TODO: Remove null default
+      disbursementId: UUID?
     ) = Order(
         id = id,
         merchantId = merchantId,
@@ -73,4 +73,5 @@ class Order private constructor(
   fun amountInCents() = amountInCents
   fun createdAt() = createdAt
   fun commissionFee() = commissionFee
+  fun disbursementId() = disbursementId
 }

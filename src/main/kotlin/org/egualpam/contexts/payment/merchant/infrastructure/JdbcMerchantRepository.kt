@@ -14,6 +14,7 @@ class JdbcMerchantRepository(
         """
         INSERT INTO merchant (id, reference, email, live_on, disbursement_frequency, minimum_monthly_fee, created_at)
         VALUES (:id, :reference, :email, :liveOn, :disbursementFrequency, :minimumMonthlyFee, :createdAt)
+        ON CONFLICT (id) DO NOTHING;
         """.trimIndent()
 
     val sqlParameterSource =

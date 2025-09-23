@@ -30,4 +30,9 @@ class Disbursement private constructor(
       createdAt: Instant
     ) = Disbursement(id, merchantId, paymentDate, createdAt)
   }
+
+  fun id() = id
+  fun merchantId() = merchantId
+  fun paymentDate() = paymentDate
+  fun createdAt() = createdAt
 }
