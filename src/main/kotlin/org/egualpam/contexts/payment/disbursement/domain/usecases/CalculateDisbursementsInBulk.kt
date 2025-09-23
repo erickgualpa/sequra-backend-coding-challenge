@@ -50,7 +50,7 @@ class CalculateDisbursementsInBulk(
     orderIdsByPaymentDate.forEach { (paymentDate, orderIds) ->
       val disbursementId = Disbursement.generateId(merchantId, paymentDate)
 
-      disbursementRepository.find(disbursementId) ?: run {
+      if (!disbursementRepository.exists(disbursementId)) {
         val disbursement = Disbursement.create(
             id = disbursementId,
             merchantId = merchantId,

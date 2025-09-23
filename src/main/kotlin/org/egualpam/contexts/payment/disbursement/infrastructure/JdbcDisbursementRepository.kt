@@ -2,7 +2,6 @@ package org.egualpam.contexts.payment.disbursement.infrastructure
 
 import org.egualpam.contexts.payment.disbursement.domain.Disbursement
 import org.egualpam.contexts.payment.disbursement.domain.DisbursementRepository
-import org.springframework.jdbc.core.RowMapper
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate
 import java.sql.Timestamp
@@ -12,37 +11,17 @@ class JdbcDisbursementRepository(
   private val jdbcTemplate: NamedParameterJdbcTemplate
 ) : DisbursementRepository {
 
-  // TODO: Check if this is needed, or could be replace by an exists check
-  override fun find(id: UUID): Disbursement? {
+  override fun exists(id: UUID): Boolean {
     val query =
         """
-        SELECT id, merchant_id, payment_date, created_at
+        SELECT COUNT(1)
         FROM disbursements
         WHERE id = :id
         """.trimIndent()
 
-    val rowMapper = RowMapper { rs, _ ->
-      val id = rs.getString("id")
-      val merchantId = rs.getString("merchant_id")
-      val paymentDate = rs.getTimestamp("payment_date")
-      val createdAt = rs.getTimestamp("created_at")
-      Disbursement.load(
-          id = UUID.fromString(id),
-          merchantId = UUID.fromString(merchantId),
-          paymentDate = paymentDate.toInstant(),
-          createdAt = createdAt.toInstant(),
-      )
-    }
+    val queryParams = MapSqlParameterSource("id", id)
 
-    return try {
-      jdbcTemplate.queryForObject(
-          query,
-          MapSqlParameterSource("id", id),
-          rowMapper,
-      )
-    } catch (_: Exception) {
-      null
-    }
+    return jdbcTemplate.queryForObject(query, queryParams, Int::class.java) == 1
   }
 
   override fun save(disbursement: Disbursement) {

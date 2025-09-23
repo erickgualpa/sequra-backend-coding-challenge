@@ -209,12 +209,7 @@ class CalculateDisbursementsInBulkShould {
       )
     }
     val disbursementRepository = mock<DisbursementRepository> {
-      on { find(expectedDisbursementId) } doReturn Disbursement.load(
-          id = expectedDisbursementId,
-          merchantId = merchantId,
-          paymentDate = expectedPaymentDate,
-          createdAt = Instant.parse(DEFAULT_CREATION_DATE),
-      )
+      on { exists(expectedDisbursementId) } doReturn true
     }
     val clock = mock<Clock>()
     val testee = CalculateDisbursementsInBulk(orderRepository, disbursementRepository, clock)
