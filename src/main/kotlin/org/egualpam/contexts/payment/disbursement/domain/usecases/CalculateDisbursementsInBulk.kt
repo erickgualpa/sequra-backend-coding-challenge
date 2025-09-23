@@ -27,9 +27,7 @@ class CalculateDisbursementsInBulk(
     val merchantDisbursementFrequency =
         MerchantDisbursementFrequency.valueOf(command.merchantDisbursementFrequency)
 
-    val orderIdsByPaymentDate = mutableMapOf<Instant, Set<String>>()
-
-    command.orders.forEach {
+    val ordersByPaymentDate = command.orders.groupBy {
       val paymentDate =
           when (merchantDisbursementFrequency) {
             WEEKLY -> calculatePaymentDateGivenWeeklyFrequency(
@@ -40,14 +38,10 @@ class CalculateDisbursementsInBulk(
             else -> it.createdAt.dateTimeAtUTC()
           }
 
-      val paymentDateTime = paymentDate.withHour(DISBURSEMENT_PAYMENT_HOUR).toInstant()
-
-      orderIdsByPaymentDate.compute(paymentDateTime) { _, orderIds ->
-        orderIds?.plus(it.id) ?: setOf(it.id)
-      }
+      paymentDate.withHour(DISBURSEMENT_PAYMENT_HOUR).toInstant()
     }
 
-    orderIdsByPaymentDate.forEach { (paymentDate, orderIds) ->
+    ordersByPaymentDate.forEach { (paymentDate, orders) ->
       val disbursementId = Disbursement.generateId(merchantId, paymentDate)
 
       if (!disbursementRepository.exists(disbursementId)) {
@@ -60,7 +54,8 @@ class CalculateDisbursementsInBulk(
         disbursementRepository.save(disbursement)
       }
 
-      val orders = orderIds.map { orderId ->
+      val orders = orders.map { order ->
+        val orderId = order.id
         // TODO: Consider allowing find multiple orders at once
         val order = orderRepository.find(orderId) ?: throw OrderNotFound(orderId)
         order.assignDisbursement(disbursementId)
