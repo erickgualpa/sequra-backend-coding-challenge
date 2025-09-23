@@ -1,6 +1,7 @@
 package org.egualpam.contexts.payment.order.infrastructure
 
 import org.egualpam.contexts.payment.order.domain.Order
+import org.egualpam.contexts.payment.order.domain.OrderCriteria
 import org.egualpam.contexts.payment.order.domain.OrderRepository
 import org.springframework.dao.EmptyResultDataAccessException
 import org.springframework.jdbc.core.RowMapper
@@ -44,6 +45,37 @@ class JdbcOrderRepository(
     } catch (_: EmptyResultDataAccessException) {
       null
     }
+  }
+
+  override fun find(criteria: OrderCriteria): List<Order> {
+    val disbursementId = criteria.disbursementId
+
+    val query =
+        """
+        SELECT id, merchant_id, amount_in_cents, commission_fee, created_at
+        FROM orders
+        WHERE disbursement_id = :disbursementId
+        """.trimIndent()
+
+    val params = MapSqlParameterSource("disbursementId", disbursementId)
+
+    val rowMapper = RowMapper { rs, _ ->
+      val id = rs.getString("id")
+      val merchantId = rs.getString("merchant_id")
+      val amountInCents = rs.getLong("amount_in_cents")
+      val commissionFee = rs.getBigDecimal("commission_fee")
+      val createdAt = rs.getTimestamp("created_at")
+      Order.load(
+          id = id,
+          merchantId = UUID.fromString(merchantId),
+          amountInCents = BigInteger.valueOf(amountInCents),
+          commissionFee = commissionFee,
+          createdAt = createdAt.toInstant(),
+          disbursementId = disbursementId,
+      )
+    }
+
+    return jdbcTemplate.query(query, params, rowMapper)
   }
 
   override fun save(order: Order) {

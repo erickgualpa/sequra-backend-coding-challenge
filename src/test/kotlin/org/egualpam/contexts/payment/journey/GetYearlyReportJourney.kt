@@ -1,5 +1,6 @@
 package org.egualpam.contexts.payment.journey
 
+import org.assertj.core.api.Assertions.assertThat
 import org.awaitility.Awaitility.await
 import org.egualpam.contexts.payment.shared.infrastructure.configuration.AbstractIntegrationTest
 import org.junit.jupiter.api.Test
@@ -9,6 +10,7 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.content
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 import org.testcontainers.shaded.org.apache.commons.lang3.RandomStringUtils.randomAlphanumeric
+import java.math.BigDecimal
 import java.util.UUID
 import java.util.UUID.randomUUID
 import java.util.concurrent.TimeUnit.SECONDS
@@ -47,8 +49,11 @@ class GetYearlyReportJourney : AbstractIntegrationTest() {
     // STEP 3 -> Check all orders have its disbursement assigned
     await().atMost(5, SECONDS).untilAsserted {
       orders.forEach { (orderId, _) ->
-        val disbursementId = orderTestRepository.find(orderId)?.get("disbursement_id")
+        val order = orderTestRepository.find(orderId)
+        val disbursementId = order?.get("disbursement_id")
+        val commissionFee = order?.get("commission_fee") as BigDecimal?
         assertNotNull(disbursementId)
+        assertThat(commissionFee).isEqualTo(BigDecimal("0.85"))
       }
     }
 
@@ -57,7 +62,10 @@ class GetYearlyReportJourney : AbstractIntegrationTest() {
         """
         {
           "year": 2025,
-          "disbursements": 6
+          "disbursements": 6,
+          "amountDisbursed": "1999.98",
+          "amountDisbursedWithoutFees": "1983.00",
+          "feesAmount": "16.98"
         }
         """.trimIndent()
     mockMvc

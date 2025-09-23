@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
+import java.math.BigInteger
 
 @RestController
 @RequestMapping("/v1/reports/yearly")
@@ -25,12 +26,33 @@ class GetYearlyReportController(
       val query = GetYearlyReportQuery(year)
       getYearlyReport.execute(query)
     }!!
-    val response = YearlyReportResponse(
-        report.year,
-        report.disbursements,
+
+    val amountDisbursed = scaleToAmountWithTwoCents(report.amountDisbursedInCents)
+    val amountDisbursedWithoutFees = scaleToAmountWithTwoCents(
+        report.amountDisbursedWithoutFeesInCents,
     )
+    val feesAmount = scaleToAmountWithTwoCents(report.feesAmountInCents)
+
+    val response = YearlyReportResponse(
+        year = report.year,
+        disbursements = report.disbursements,
+        amountDisbursed = amountDisbursed,
+        amountDisbursedWithoutFees = amountDisbursedWithoutFees,
+        feesAmount = feesAmount,
+    )
+
     return ok().body(response)
+  }
+
+  private fun scaleToAmountWithTwoCents(amount: BigInteger): String {
+    return amount.toBigDecimal().movePointLeft(2).toString()
   }
 }
 
-data class YearlyReportResponse(val year: Int, val disbursements: Int)
+data class YearlyReportResponse(
+  val year: Int,
+  val disbursements: Int,
+  val amountDisbursed: String,
+  val amountDisbursedWithoutFees: String,
+  val feesAmount: String,
+)
