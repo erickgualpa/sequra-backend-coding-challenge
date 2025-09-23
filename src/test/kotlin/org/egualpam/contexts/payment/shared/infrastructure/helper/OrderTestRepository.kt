@@ -1,21 +1,20 @@
-package org.egualpam.contexts.payment.e2e.helper
+package org.egualpam.contexts.payment.shared.infrastructure.helper
 
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.TestComponent
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate
-import java.util.UUID
 
 @TestComponent
-class DisbursementTestRepository {
+class OrderTestRepository {
 
   @Autowired
   private lateinit var jdbcTemplate: NamedParameterJdbcTemplate
 
-  fun find(id: UUID): Map<String, Any>? {
+  fun find(id: String): Map<String, Any>? {
     val query =
         """
         SELECT *
-        FROM disbursements 
+        FROM orders 
         WHERE id = :id
         """.trimIndent()
 

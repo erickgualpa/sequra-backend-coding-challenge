@@ -1,8 +1,8 @@
 package org.egualpam.contexts.payment.shared.infrastructure.configuration
 
-import org.egualpam.contexts.payment.e2e.helper.DisbursementTestRepository
-import org.egualpam.contexts.payment.e2e.helper.MerchantTestRepository
-import org.egualpam.contexts.payment.e2e.helper.OrderTestRepository
+import org.egualpam.contexts.payment.shared.infrastructure.helper.DisbursementTestRepository
+import org.egualpam.contexts.payment.shared.infrastructure.helper.MerchantTestRepository
+import org.egualpam.contexts.payment.shared.infrastructure.helper.OrderTestRepository
 import org.junit.jupiter.api.BeforeEach
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc

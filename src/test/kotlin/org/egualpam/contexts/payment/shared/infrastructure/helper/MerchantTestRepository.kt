@@ -1,4 +1,4 @@
-package org.egualpam.contexts.payment.e2e.helper
+package org.egualpam.contexts.payment.shared.infrastructure.helper
 
 import org.egualpam.contexts.payment.merchant.domain.usecases.CreateMerchant
 import org.egualpam.contexts.payment.merchant.domain.usecases.CreateMerchantCommand
