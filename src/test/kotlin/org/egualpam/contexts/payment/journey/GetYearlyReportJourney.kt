@@ -47,7 +47,7 @@ class GetYearlyReportJourney : AbstractIntegrationTest() {
     // STEP 3 -> Check all orders have its disbursement assigned
     await().atMost(5, SECONDS).untilAsserted {
       orders.forEach { (orderId, _) ->
-        val disbursementId = orderTestRepository.find(orderId)
+        val disbursementId = orderTestRepository.find(orderId)?.get("disbursement_id")
         assertNotNull(disbursementId)
       }
     }
@@ -57,7 +57,7 @@ class GetYearlyReportJourney : AbstractIntegrationTest() {
         """
         {
           "year": 2025,
-          "disbursements": 0
+          "disbursements": 6
         }
         """.trimIndent()
     mockMvc

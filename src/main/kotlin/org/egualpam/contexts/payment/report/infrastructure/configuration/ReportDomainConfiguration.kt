@@ -1,5 +1,6 @@
 package org.egualpam.contexts.payment.report.infrastructure.configuration
 
+import org.egualpam.contexts.payment.disbursement.domain.DisbursementRepository
 import org.egualpam.contexts.payment.report.domain.usecases.GetYearlyReport
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
@@ -8,5 +9,9 @@ import org.springframework.context.annotation.Configuration
 class ReportDomainConfiguration {
 
   @Bean
-  fun getYearlyReport() = GetYearlyReport()
+  fun getYearlyReport(
+    disbursementRepository: DisbursementRepository
+  ) = GetYearlyReport(
+      disbursementRepository,
+  )
 }

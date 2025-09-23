@@ -1,8 +1,15 @@
 package org.egualpam.contexts.payment.report.domain.usecases
 
-class GetYearlyReport {
+import org.egualpam.contexts.payment.disbursement.domain.DisbursementCriteria
+import org.egualpam.contexts.payment.disbursement.domain.DisbursementRepository
+
+class GetYearlyReport(
+  private val disbursementRepository: DisbursementRepository
+) {
   fun execute(query: GetYearlyReportQuery): YearlyReportDto {
-    return YearlyReportDto(query.year, 0)
+    val criteria = DisbursementCriteria(query.year)
+    val disbursements = disbursementRepository.find(criteria).size
+    return YearlyReportDto(query.year, disbursements)
   }
 }
 
