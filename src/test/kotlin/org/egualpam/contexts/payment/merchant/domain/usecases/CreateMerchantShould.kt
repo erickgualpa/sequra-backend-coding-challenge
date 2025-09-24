@@ -15,7 +15,7 @@ import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
-import java.math.BigDecimal
+import java.math.BigInteger
 import java.time.Clock
 import java.time.Instant
 import java.util.UUID.randomUUID
@@ -57,7 +57,7 @@ class CreateMerchantShould {
         email = email,
         liveOn = Instant.parse("2023-01-01T00:00:00Z"),
         disbursementFrequency = MerchantDisbursementFrequency.valueOf(disbursementFrequency),
-        minimumMonthlyFee = BigDecimal("15.00"),
+        minimumMonthlyFeeInCents = BigInteger("1500"),
         createdAt = Instant.parse(DEFAULT_CREATION_DATE),
     )
 

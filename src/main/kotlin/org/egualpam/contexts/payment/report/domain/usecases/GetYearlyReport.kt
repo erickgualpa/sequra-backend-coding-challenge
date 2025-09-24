@@ -3,7 +3,6 @@ package org.egualpam.contexts.payment.report.domain.usecases
 import org.egualpam.contexts.payment.disbursement.domain.Disbursement
 import org.egualpam.contexts.payment.disbursement.domain.DisbursementCriteria
 import org.egualpam.contexts.payment.disbursement.domain.DisbursementRepository
-import org.egualpam.contexts.payment.merchant.domain.Merchant
 import org.egualpam.contexts.payment.merchant.domain.MerchantRepository
 import org.egualpam.contexts.payment.merchant.domain.exceptions.MerchantNotFound
 import org.egualpam.contexts.payment.order.domain.Order
@@ -108,11 +107,6 @@ class GetYearlyReport(
         monthlyFeesChargedCount = monthlyFeesChargedCount,
         monthlyFeesChargedAmountInCents = monthlyFeesChargedAmountInCents,
     )
-  }
-
-  // TODO: Replace this workaround by actual handling of this value from Merchant entity
-  private fun Merchant.minimumMonthlyFeeInCents(): BigInteger {
-    return this.minimumMonthlyFee().movePointRight(2).toBigInteger()
   }
 
   private fun Order.feeAmountInCents(): BigInteger {

@@ -17,7 +17,7 @@ class JdbcMerchantRepository(
   override fun find(id: UUID): Merchant? {
     val query =
         """
-        SELECT id, reference, email, live_on, disbursement_frequency, minimum_monthly_fee, created_at
+        SELECT id, reference, email, live_on, disbursement_frequency, minimum_monthly_fee_in_cents, created_at
         FROM merchant
         WHERE id = :id
         """.trimIndent()
@@ -28,6 +28,7 @@ class JdbcMerchantRepository(
       val id = rs.getString("id")
       val liveOn = rs.getTimestamp("live_on")
       val disbursementFrequency = rs.getString("disbursement_frequency")
+      val minimumMonthlyFeeInCents = rs.getLong("minimum_monthly_fee_in_cents")
       val createdAt = rs.getTimestamp("created_at")
       Merchant.load(
           id = UUID.fromString(id),
@@ -35,7 +36,7 @@ class JdbcMerchantRepository(
           email = rs.getString("email"),
           liveOn = liveOn.toInstant(),
           disbursementFrequency = MerchantDisbursementFrequency.from(disbursementFrequency),
-          minimumMonthlyFee = rs.getBigDecimal("minimum_monthly_fee"),
+          minimumMonthlyFeeInCents = minimumMonthlyFeeInCents.toBigInteger(),
           createdAt = createdAt.toInstant(),
       )
     }
@@ -50,8 +51,8 @@ class JdbcMerchantRepository(
   override fun save(merchant: Merchant) {
     val sql =
         """
-        INSERT INTO merchant (id, reference, email, live_on, disbursement_frequency, minimum_monthly_fee, created_at)
-        VALUES (:id, :reference, :email, :liveOn, :disbursementFrequency, :minimumMonthlyFee, :createdAt)
+        INSERT INTO merchant (id, reference, email, live_on, disbursement_frequency, minimum_monthly_fee_in_cents, created_at)
+        VALUES (:id, :reference, :email, :liveOn, :disbursementFrequency, :minimumMonthlyFeeInCents, :createdAt)
         ON CONFLICT (id) DO NOTHING;
         """.trimIndent()
 
@@ -62,7 +63,7 @@ class JdbcMerchantRepository(
             .addValue("email", merchant.email())
             .addValue("liveOn", Timestamp.from(merchant.liveOn()))
             .addValue("disbursementFrequency", merchant.disbursementFrequency().name)
-            .addValue("minimumMonthlyFee", merchant.minimumMonthlyFee())
+            .addValue("minimumMonthlyFeeInCents", merchant.minimumMonthlyFeeInCents())
             .addValue("createdAt", Timestamp.from(merchant.createdAt()))
 
     jdbcTemplate.update(sql, sqlParameterSource)

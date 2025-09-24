@@ -1,6 +1,6 @@
 package org.egualpam.contexts.payment.merchant.domain
 
-import java.math.BigDecimal
+import java.math.BigInteger
 import java.time.Instant
 import java.util.UUID
 
@@ -10,20 +10,31 @@ class Merchant private constructor(
   private val email: String,
   private val liveOn: Instant,
   private val disbursementFrequency: MerchantDisbursementFrequency,
-  private val minimumMonthlyFee: BigDecimal, // TODO: Use BigInteger instead
+  private val minimumMonthlyFeeInCents: BigInteger,
   private val createdAt: Instant
 ) {
 
   companion object {
+
+    private const val PRECISION_DIGITS = 2
+
     fun load(
       id: UUID,
       reference: String,
       email: String,
       liveOn: Instant,
       disbursementFrequency: MerchantDisbursementFrequency,
-      minimumMonthlyFee: BigDecimal,
+      minimumMonthlyFeeInCents: BigInteger,
       createdAt: Instant
-    ) = Merchant(id, reference, email, liveOn, disbursementFrequency, minimumMonthlyFee, createdAt)
+    ) = Merchant(
+        id,
+        reference,
+        email,
+        liveOn,
+        disbursementFrequency,
+        minimumMonthlyFeeInCents,
+        createdAt,
+    )
 
     fun create(
       id: UUID,
@@ -40,10 +51,13 @@ class Merchant private constructor(
           email = email,
           liveOn = liveOn,
           disbursementFrequency = MerchantDisbursementFrequency.from(disbursementFrequency),
-          minimumMonthlyFee = minimumMonthlyFee.toBigDecimal(),
+          minimumMonthlyFeeInCents = scaledToCents(minimumMonthlyFee),
           createdAt = createdAt,
       )
     }
+
+    private fun scaledToCents(value: String): BigInteger =
+        value.toBigDecimal().movePointRight(PRECISION_DIGITS).toBigInteger()
   }
 
   fun id() = id
@@ -51,6 +65,6 @@ class Merchant private constructor(
   fun email() = email
   fun liveOn() = liveOn
   fun disbursementFrequency() = disbursementFrequency
-  fun minimumMonthlyFee() = minimumMonthlyFee
+  fun minimumMonthlyFeeInCents() = minimumMonthlyFeeInCents
   fun createdAt() = createdAt
 }

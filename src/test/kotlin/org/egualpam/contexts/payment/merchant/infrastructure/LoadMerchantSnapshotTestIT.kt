@@ -9,7 +9,6 @@ import org.springframework.beans.factory.annotation.Value
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate
 import org.springframework.transaction.support.TransactionTemplate
-import java.math.BigDecimal
 import java.sql.Timestamp
 import java.time.Instant
 import java.util.UUID
@@ -68,7 +67,7 @@ class LoadMerchantSnapshotTestIT : AbstractIntegrationTest() {
           assertThat(it["email"]).isEqualTo("info@witting-llc.com")
           assertThat(it["live_on"]).isEqualTo(expectedLiveOn)
           assertThat(it["disbursement_frequency"]).isEqualTo("DAILY")
-          assertThat(it["minimum_monthly_fee"]).isEqualTo(BigDecimal("15.00"))
+          assertThat(it["minimum_monthly_fee_in_cents"]).isEqualTo(1500L)
         },
     )
   }
