@@ -31,4 +31,6 @@ data class MonetaryAmount(val value: BigInteger) {
         .setScale(0, RoundingMode.HALF_UP)
         .toBigInteger()
   }
+
+  fun subtract(amount: MonetaryAmount) = MonetaryAmount(this.value.subtract(amount.value))
 }

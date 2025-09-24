@@ -11,7 +11,7 @@ class Order private constructor(
   private val merchantId: UUID,
   private val amountInCents: MonetaryAmount,
   private val commissionFee: BigDecimal,
-  private val commissionFeeAmountInCents: BigInteger,
+  private val commissionFeeAmountInCents: MonetaryAmount,
   private var disbursementId: UUID?,
   private val createdAt: Instant,
 ) {
@@ -29,7 +29,7 @@ class Order private constructor(
         merchantId = merchantId,
         amountInCents = MonetaryAmount(amountInCents),
         commissionFee = commissionFee,
-        commissionFeeAmountInCents = commissionFeeAmountInCents,
+        commissionFeeAmountInCents = MonetaryAmount(commissionFeeAmountInCents),
         createdAt = createdAt,
         disbursementId = disbursementId,
     )
@@ -60,7 +60,7 @@ class Order private constructor(
           merchantId = merchantId,
           amountInCents = MonetaryAmount.fromDecimalString(amount),
           commissionFee = commissionFee,
-          commissionFeeAmountInCents = commissionFeeAmountInCents,
+          commissionFeeAmountInCents = MonetaryAmount(commissionFeeAmountInCents),
           createdAt = createdAt,
           disbursementId = null,
       )
@@ -74,8 +74,9 @@ class Order private constructor(
   fun id() = id
   fun merchantId() = merchantId
   fun amountInCents() = amountInCents.value
-  fun createdAt() = createdAt
   fun commissionFee() = commissionFee
-  fun commissionFeeAmountInCents() = commissionFeeAmountInCents
+  fun commissionFeeAmountInCents() = commissionFeeAmountInCents.value
+  fun amountWithoutCommissionFee() = amountInCents.subtract(commissionFeeAmountInCents).value
   fun disbursementId() = disbursementId
+  fun createdAt() = createdAt
 }

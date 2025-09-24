@@ -1,5 +1,7 @@
 package org.egualpam.contexts.payment.disbursement.domain
 
+import org.egualpam.contexts.payment.shared.domain.MonetaryAmount
+import java.math.BigInteger
 import java.time.Instant
 import java.util.UUID
 
@@ -7,6 +9,8 @@ class Disbursement private constructor(
   private val id: UUID,
   private val merchantId: UUID,
   private val paymentDate: Instant,
+  private var merchantAmount: MonetaryAmount,
+  private var commissionFeeAmount: MonetaryAmount,
   private val createdAt: Instant
 ) {
 
@@ -20,19 +24,45 @@ class Disbursement private constructor(
       id: UUID,
       merchantId: UUID,
       paymentDate: Instant,
+      merchantAmount: BigInteger,
+      commissionFeeAmount: BigInteger,
       createdAt: Instant
-    ) = Disbursement(id, merchantId, paymentDate, createdAt)
+    ) = Disbursement(
+        id,
+        merchantId,
+        paymentDate,
+        MonetaryAmount(merchantAmount),
+        MonetaryAmount(commissionFeeAmount),
+        createdAt,
+    )
 
     fun create(
       id: UUID,
       merchantId: UUID,
       paymentDate: Instant,
       createdAt: Instant
-    ) = Disbursement(id, merchantId, paymentDate, createdAt)
+    ) = Disbursement(
+        id = id,
+        merchantId = merchantId,
+        paymentDate = paymentDate,
+        commissionFeeAmount = MonetaryAmount(BigInteger.ZERO),
+        merchantAmount = MonetaryAmount(BigInteger.ZERO),
+        createdAt = createdAt,
+    )
+  }
+
+  fun addMerchantAmount(amount: BigInteger) {
+    this.merchantAmount = this.merchantAmount.value.add(amount).let { MonetaryAmount(it) }
+  }
+
+  fun addCommissionFeeAmount(amount: BigInteger) {
+    this.commissionFeeAmount = this.commissionFeeAmount.value.add(amount).let { MonetaryAmount(it) }
   }
 
   fun id() = id
   fun merchantId() = merchantId
   fun paymentDate() = paymentDate
+  fun merchantAmount() = merchantAmount.value
+  fun commissionFeeAmount() = commissionFeeAmount.value
   fun createdAt() = createdAt
 }

@@ -8,11 +8,9 @@ import org.egualpam.contexts.payment.order.domain.OrderRepository
 import org.egualpam.contexts.payment.order.domain.exceptions.OrderNotFound
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
-import org.mockito.kotlin.any
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
-import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import java.math.BigDecimal
 import java.math.BigInteger
@@ -83,6 +81,8 @@ class CalculateDisbursementsInBulkShould {
         id = expectedDisbursementId,
         merchantId = merchantId,
         paymentDate = expectedPaymentDate,
+        merchantAmount = BigInteger("10132"),
+        commissionFeeAmount = BigInteger("97"),
         createdAt = Instant.parse(DEFAULT_CREATION_DATE),
     )
     argumentCaptor<Disbursement> {
@@ -319,7 +319,7 @@ class CalculateDisbursementsInBulkShould {
   }
 
   @Test
-  fun `not save calculated disbursement when is already present in repository`() {
+  fun `update disbursement when is already present in repository`() {
     // Given
     val merchantId = randomUUID()
     val merchantLiveOn = Instant.parse("2024-01-01T00:00:00Z") // Monday
@@ -355,7 +355,14 @@ class CalculateDisbursementsInBulkShould {
       )
     }
     val disbursementRepository = mock<DisbursementRepository> {
-      on { exists(expectedDisbursementId) } doReturn true
+      on { find(expectedDisbursementId) } doReturn Disbursement.load(
+          id = expectedDisbursementId,
+          merchantId = merchantId,
+          paymentDate = expectedPaymentDate,
+          merchantAmount = BigInteger("72373"),
+          commissionFeeAmount = BigInteger("97"),
+          createdAt = Instant.parse(DEFAULT_CREATION_DATE),
+      )
     }
     val clock = mock<Clock>()
     val testee = CalculateDisbursementsInBulk(orderRepository, disbursementRepository, clock)
@@ -370,7 +377,11 @@ class CalculateDisbursementsInBulkShould {
     testee.execute(command)
 
     // Then
-    verify(disbursementRepository, never()).save(any<Disbursement>())
+    argumentCaptor<Disbursement> {
+      verify(disbursementRepository).save(capture())
+      assertThat(firstValue.merchantAmount()).isEqualTo(BigInteger("82505"))
+      assertThat(firstValue.commissionFeeAmount()).isEqualTo(BigInteger("194"))
+    }
   }
 
   @Test

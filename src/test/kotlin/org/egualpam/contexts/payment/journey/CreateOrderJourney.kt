@@ -56,24 +56,29 @@ class CreateOrderJourney : AbstractIntegrationTest() {
         .andExpect(status().isNoContent())
 
     // STEP 3 -> Check order has disbursement assigned
+    var disbursementId: UUID? = null
     await().atMost(5, SECONDS).untilAsserted {
-      val disbursementId = orderTestRepository.find(orderId)?.get("disbursement_id")
+      disbursementId = orderTestRepository.find(orderId)?.get("disbursement_id") as UUID?
       assertNotNull(disbursementId)
-
-      val disbursement = disbursementTestRepository.find(disbursementId as UUID)
-      assertThat(disbursement).satisfies(
-          {
-            assertThat(it["merchant_id"]).isEqualTo(merchantId)
-
-            val paymentDate = it["payment_date"] as Timestamp
-            val expectedPaymentDate = Instant.parse("2025-01-06T08:00:00Z")
-            assertThat(paymentDate.toInstant()).isEqualTo(expectedPaymentDate)
-
-            val actualPaymentDayOfWeek = paymentDate.toInstant().atOffset(UTC).dayOfWeek
-            assertThat(actualPaymentDayOfWeek).isEqualTo(MONDAY)
-          },
-      )
     }
+
+    // STEP 4 -> Validate disbursement details
+    val disbursement = disbursementTestRepository.find(disbursementId!!)
+    assertThat(disbursement).satisfies(
+        {
+          assertThat(it["merchant_id"]).isEqualTo(merchantId)
+
+          val paymentDate = it["payment_date"] as Timestamp
+          val expectedPaymentDate = Instant.parse("2025-01-06T08:00:00Z")
+          assertThat(paymentDate.toInstant()).isEqualTo(expectedPaymentDate)
+
+          val actualPaymentDayOfWeek = paymentDate.toInstant().atOffset(UTC).dayOfWeek
+          assertThat(actualPaymentDayOfWeek).isEqualTo(MONDAY)
+
+          assertThat(it["merchant_amount"]).isEqualTo(9905L)
+          assertThat(it["commission_fee_amount"]).isEqualTo(95L)
+        },
+    )
   }
 
   @Test

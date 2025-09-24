@@ -52,16 +52,13 @@ class CalculateDisbursementsInBulk(
 
     ordersByPaymentDate.forEach { (paymentDate, orders) ->
       val disbursementId = Disbursement.generateId(merchantId, paymentDate)
-
-      if (!disbursementRepository.exists(disbursementId)) {
-        val disbursement = Disbursement.create(
+      val disbursement = disbursementRepository.find(disbursementId)
+        ?: Disbursement.create(
             id = disbursementId,
             merchantId = merchantId,
             paymentDate = paymentDate,
             createdAt = clock.instant(),
         )
-        disbursementRepository.save(disbursement)
-      }
 
       val orders = orders.map { order ->
         val orderId = order.id
@@ -71,6 +68,17 @@ class CalculateDisbursementsInBulk(
         order
       }
 
+      val merchantAmount = orders.sumOf {
+        it.amountWithoutCommissionFee()
+      }
+      val commissionFeeAmount = orders.sumOf {
+        it.commissionFeeAmountInCents()
+      }
+
+      disbursement.addMerchantAmount(merchantAmount)
+      disbursement.addCommissionFeeAmount(commissionFeeAmount)
+
+      disbursementRepository.save(disbursement)
       orderRepository.save(orders)
     }
   }

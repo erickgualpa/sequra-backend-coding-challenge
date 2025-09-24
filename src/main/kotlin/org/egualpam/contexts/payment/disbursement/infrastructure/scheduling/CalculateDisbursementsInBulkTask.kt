@@ -21,21 +21,29 @@ class CalculateDisbursementsInBulkTask(
 
   @Scheduled(fixedDelayString = "\${tasks.calculate-disbursements-in-bulk.fixed-delay}")
   fun run() {
+    try {
+      calculateDisbursementsInBulk()
+    } catch (cause: Exception) {
+      logger.error("Error calculating disbursements in bulk", cause)
+    }
+  }
+
+  private fun calculateDisbursementsInBulk() {
     // TODO: Make this view loading a use case
     val query =
         """
-        SELECT 
-          o.id as order_id,
-          o.created_at as order_created_at,
-          m.id as merchant_id,
-          m.live_on as merchant_live_on,
-          m.disbursement_frequency as merchant_disbursement_frequency
-        FROM orders o
-        INNER JOIN merchant m ON m.id = o.merchant_id
-        WHERE o.disbursement_id IS NULL
-        ORDER BY m.id, o.created_at ASC
-        LIMIT 1000;
-        """.trimIndent()
+          SELECT 
+            o.id as order_id,
+            o.created_at as order_created_at,
+            m.id as merchant_id,
+            m.live_on as merchant_live_on,
+            m.disbursement_frequency as merchant_disbursement_frequency
+          FROM orders o
+          INNER JOIN merchant m ON m.id = o.merchant_id
+          WHERE o.disbursement_id IS NULL
+          ORDER BY m.id, o.created_at ASC
+          LIMIT 1000;
+          """.trimIndent()
 
     transactionTemplate.executeWithoutResult {
       val rowsByMerchantId =
@@ -56,13 +64,18 @@ class CalculateDisbursementsInBulkTask(
           )
         }
 
-        val command = CalculateDisbursementsInBulkCommand(
-            merchantId = merchantId,
-            merchantLiveOn = merchantLiveOn.toInstant(),
-            merchantDisbursementFrequency = merchantDisbursementFrequency,
-            orders = orders.toSet(),
-        )
-        calculateDisbursementsInBulk.execute(command)
+        try {
+          val command = CalculateDisbursementsInBulkCommand(
+              merchantId = merchantId,
+              merchantLiveOn = merchantLiveOn.toInstant(),
+              merchantDisbursementFrequency = merchantDisbursementFrequency,
+              orders = orders.toSet(),
+          )
+          calculateDisbursementsInBulk.execute(command)
+        } catch (cause: Exception) {
+          logger.error("Error calculating disbursements for merchant $merchantId", cause)
+          throw cause
+        }
 
         logger.info("Disbursements calculated for merchant $merchantId")
       }
