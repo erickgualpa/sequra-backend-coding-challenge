@@ -5,6 +5,8 @@ import org.awaitility.Awaitility.await
 import org.egualpam.contexts.payment.shared.infrastructure.configuration.AbstractIntegrationTest
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertNotNull
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.ValueSource
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.content
@@ -27,8 +29,9 @@ class GetYearlyReportJourney : AbstractIntegrationTest() {
         .andExpect(status().isBadRequest())
   }
 
-  @Test
-  fun `yearly report is returned from the disbursements calculated`() {
+  @ValueSource(strings = ["DAILY", "WEEKLY"])
+  @ParameterizedTest
+  fun `yearly report is returned from the disbursements calculated`(disbursementFrequency: String) {
     // STEP 1 -> Create merchant
     val merchantId = randomUUID()
 
@@ -37,7 +40,7 @@ class GetYearlyReportJourney : AbstractIntegrationTest() {
         reference = randomAlphanumeric(10),
         email = "merchant@email.com",
         liveOn = "2024-07-10", // Wednesday
-        disbursementFrequency = "WEEKLY",
+        disbursementFrequency = disbursementFrequency,
         minimumMonthlyFee = "3.5",
     )
 
@@ -89,8 +92,11 @@ class GetYearlyReportJourney : AbstractIntegrationTest() {
         .andExpect(content().json(response))
   }
 
-  @Test
-  fun `yearly report from full year is returned from the disbursements calculated`() {
+  @ValueSource(strings = ["DAILY", "WEEKLY"])
+  @ParameterizedTest
+  fun `yearly report from full year is returned from the disbursements calculated`(
+    disbursementFrequency: String
+  ) {
     // STEP 1 -> Create merchant
     val merchantId = randomUUID()
 
@@ -99,7 +105,7 @@ class GetYearlyReportJourney : AbstractIntegrationTest() {
         reference = randomAlphanumeric(10),
         email = "merchant@email.com",
         liveOn = "2022-07-10", // Sunday
-        disbursementFrequency = "WEEKLY",
+        disbursementFrequency = disbursementFrequency,
         minimumMonthlyFee = "3.5",
     )
 
