@@ -18,7 +18,14 @@ class JdbcOrderRepository(
   override fun find(id: String): Order? {
     val query =
         """
-        SELECT id, merchant_id, amount_in_cents, commission_fee, disbursement_id, created_at
+        SELECT 
+          id,
+          merchant_id,
+          amount_in_cents,
+          commission_fee,
+          commission_fee_amount_in_cents,
+          disbursement_id,
+          created_at
         FROM orders
         WHERE id = :id
         """.trimIndent()
@@ -28,6 +35,7 @@ class JdbcOrderRepository(
       val merchantId = rs.getString("merchant_id")
       val amountInCents = rs.getLong("amount_in_cents")
       val commissionFee = rs.getBigDecimal("commission_fee")
+      val commissionFeeAmountInCents = rs.getLong("commission_fee_amount_in_cents")
       val disbursementId: String? = rs.getString("disbursement_id")
       val createdAt = rs.getTimestamp("created_at")
       Order.load(
@@ -35,6 +43,7 @@ class JdbcOrderRepository(
           merchantId = UUID.fromString(merchantId),
           amountInCents = BigInteger.valueOf(amountInCents),
           commissionFee = commissionFee,
+          commissionFeeAmountInCents = commissionFeeAmountInCents.toBigInteger(),
           createdAt = createdAt.toInstant(),
           disbursementId = disbursementId?.let { UUID.fromString(it) },
       )
@@ -52,7 +61,14 @@ class JdbcOrderRepository(
 
     val query =
         """
-        SELECT id, merchant_id, amount_in_cents, commission_fee, created_at
+         SELECT 
+          id,
+          merchant_id,
+          amount_in_cents,
+          commission_fee,
+          commission_fee_amount_in_cents,
+          disbursement_id,
+          created_at
         FROM orders
         WHERE disbursement_id = :disbursementId
         """.trimIndent()
@@ -64,12 +80,14 @@ class JdbcOrderRepository(
       val merchantId = rs.getString("merchant_id")
       val amountInCents = rs.getLong("amount_in_cents")
       val commissionFee = rs.getBigDecimal("commission_fee")
+      val commissionFeeAmountInCents = rs.getLong("commission_fee_amount_in_cents")
       val createdAt = rs.getTimestamp("created_at")
       Order.load(
           id = id,
           merchantId = UUID.fromString(merchantId),
           amountInCents = BigInteger.valueOf(amountInCents),
           commissionFee = commissionFee,
+          commissionFeeAmountInCents = commissionFeeAmountInCents.toBigInteger(),
           createdAt = createdAt.toInstant(),
           disbursementId = disbursementId,
       )
@@ -81,12 +99,20 @@ class JdbcOrderRepository(
   override fun save(order: Order) {
     val sql =
         """
-        INSERT INTO orders (id, merchant_id, amount_in_cents, commission_fee, created_at)
+        INSERT INTO orders (
+          id,
+          merchant_id,
+          amount_in_cents,
+          commission_fee,
+          commission_fee_amount_in_cents,
+          created_at
+        )
         VALUES (
             :id, 
             :merchantId, 
             :amountInCents, 
             :commissionFee,
+            :commissionFeeAmountInCents,
             :createdAt
         )
         ON CONFLICT (id) DO NOTHING;
@@ -98,6 +124,7 @@ class JdbcOrderRepository(
             .addValue("merchantId", order.merchantId())
             .addValue("amountInCents", order.amountInCents())
             .addValue("commissionFee", order.commissionFee())
+            .addValue("commissionFeeAmountInCents", order.commissionFeeAmountInCents())
             .addValue("createdAt", Timestamp.from(order.createdAt()))
 
     jdbcTemplate.update(sql, sqlParams)
@@ -109,10 +136,22 @@ class JdbcOrderRepository(
     val sql =
         """
         INSERT INTO orders (
-          id, merchant_id, amount_in_cents, commission_fee, created_at, disbursement_id
+          id,
+          merchant_id,
+          amount_in_cents,
+          commission_fee,
+          commission_fee_amount_in_cents,
+          created_at,
+          disbursement_id
         )
         VALUES (
-          :id, :merchantId, :amountInCents, :commissionFee, :createdAt, :disbursementId
+          :id, 
+          :merchantId, 
+          :amountInCents, 
+          :commissionFee,
+          :commissionFeeAmountInCents,
+          :createdAt,
+          :disbursementId
         )
         ON CONFLICT (id) DO UPDATE SET
           disbursement_id = EXCLUDED.disbursement_id
@@ -124,6 +163,7 @@ class JdbcOrderRepository(
           "merchantId" to order.merchantId(),
           "amountInCents" to order.amountInCents(),
           "commissionFee" to order.commissionFee(),
+          "commissionFeeAmountInCents" to order.commissionFeeAmountInCents(),
           "disbursementId" to order.disbursementId(),
           "createdAt" to Timestamp.from(order.createdAt()),
       )

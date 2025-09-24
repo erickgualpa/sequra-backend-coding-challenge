@@ -1,0 +1,1 @@
+ALTER TABLE orders ADD COLUMN commission_fee_amount_in_cents BIGINT NOT NULL;

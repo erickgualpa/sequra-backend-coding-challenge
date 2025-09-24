@@ -58,6 +58,7 @@ class CreateOrderFeature : AbstractIntegrationTest() {
           assertThat(it["merchant_id"]).isEqualTo(merchantId)
           assertThat(it["amount_in_cents"]).isEqualTo(10000L)
           assertThat(it["commission_fee"]).isEqualTo(BigDecimal("0.95"))
+          assertThat(it["commission_fee_amount_in_cents"]).isEqualTo(95L)
         },
     )
   }

@@ -1,6 +1,8 @@
 package org.egualpam.contexts.payment.shared.domain
 
+import java.math.BigDecimal
 import java.math.BigInteger
+import java.math.RoundingMode
 
 data class MonetaryAmount(val value: BigInteger) {
   companion object {
@@ -21,4 +23,12 @@ data class MonetaryAmount(val value: BigInteger) {
 
   fun isGreaterThanOrEqualTo(amount: MonetaryAmount) = this.value >= amount.value
   fun isLessThan(amount: MonetaryAmount) = this.value < amount.value
+
+  fun percentageOf(percent: BigDecimal): BigInteger {
+    val percentageFactor = percent.movePointLeft(2)
+    return this.value.toBigDecimal()
+        .multiply(percentageFactor)
+        .setScale(0, RoundingMode.HALF_UP)
+        .toBigInteger()
+  }
 }

@@ -38,6 +38,7 @@ class CalculateDisbursementsInBulkShould {
     val orderId = randomUUID().toString()
     val orderAmountInCents = BigInteger("10229")
     val orderCommissionFee = BigDecimal("0.95")
+    val orderCommissionFeeAmountInCents = BigInteger("97")
     val orderCreatedAt = Instant.parse("2025-01-01T00:00:00Z") // Wednesday
 
     val orders = setOf(
@@ -53,6 +54,7 @@ class CalculateDisbursementsInBulkShould {
           merchantId = merchantId,
           amountInCents = orderAmountInCents,
           commissionFee = orderCommissionFee,
+          commissionFeeAmountInCents = orderCommissionFeeAmountInCents,
           createdAt = orderCreatedAt,
           disbursementId = null,
       )
@@ -93,6 +95,7 @@ class CalculateDisbursementsInBulkShould {
         merchantId = merchantId,
         amountInCents = orderAmountInCents,
         commissionFee = orderCommissionFee,
+        commissionFeeAmountInCents = orderCommissionFeeAmountInCents,
         createdAt = orderCreatedAt,
         disbursementId = expectedDisbursementId,
     )
@@ -116,6 +119,7 @@ class CalculateDisbursementsInBulkShould {
     val orderId = randomUUID().toString()
     val orderAmountInCents = BigInteger("10229")
     val orderCommissionFee = BigDecimal("0.95")
+    val orderCommissionFeeAmountInCents = BigInteger("97")
     val orderCreatedAt = Instant.parse("2025-01-01T00:00:00Z") // Wednesday
 
     val orders = setOf(
@@ -131,6 +135,7 @@ class CalculateDisbursementsInBulkShould {
           merchantId = merchantId,
           amountInCents = orderAmountInCents,
           commissionFee = orderCommissionFee,
+          commissionFeeAmountInCents = orderCommissionFeeAmountInCents,
           createdAt = orderCreatedAt,
           disbursementId = null,
       )
@@ -161,6 +166,7 @@ class CalculateDisbursementsInBulkShould {
         merchantId = merchantId,
         amountInCents = orderAmountInCents,
         commissionFee = orderCommissionFee,
+        commissionFeeAmountInCents = orderCommissionFeeAmountInCents,
         createdAt = orderCreatedAt,
         disbursementId = expectedDisbursementId,
     )
@@ -184,6 +190,7 @@ class CalculateDisbursementsInBulkShould {
     val orderId = randomUUID().toString()
     val orderAmountInCents = BigInteger("10229")
     val orderCommissionFee = BigDecimal("0.95")
+    val orderCommissionFeeAmountInCents = BigInteger("97")
     val orderCreatedAt =
         Instant.parse("2025-01-01T08:00:01Z") // Wednesday after disbursement payment hour
 
@@ -200,6 +207,7 @@ class CalculateDisbursementsInBulkShould {
           merchantId = merchantId,
           amountInCents = orderAmountInCents,
           commissionFee = orderCommissionFee,
+          commissionFeeAmountInCents = orderCommissionFeeAmountInCents,
           createdAt = orderCreatedAt,
           disbursementId = null,
       )
@@ -251,6 +259,7 @@ class CalculateDisbursementsInBulkShould {
     val orderId = randomUUID().toString()
     val orderAmountInCents = BigInteger("10229")
     val orderCommissionFee = BigDecimal("0.95")
+    val orderCommissionFeeAmountInCents = BigInteger("97")
     val orderCreatedAt =
         Instant.parse("2025-01-06T08:00:01Z") // Wednesday after disbursement payment hour
 
@@ -267,6 +276,7 @@ class CalculateDisbursementsInBulkShould {
           merchantId = merchantId,
           amountInCents = orderAmountInCents,
           commissionFee = orderCommissionFee,
+          commissionFeeAmountInCents = orderCommissionFeeAmountInCents,
           createdAt = orderCreatedAt,
           disbursementId = null,
       )
@@ -318,6 +328,7 @@ class CalculateDisbursementsInBulkShould {
     val orderId = randomUUID().toString()
     val orderAmountInCents = BigInteger("10229")
     val orderCommissionFee = BigDecimal("0.95")
+    val orderCommissionFeeAmountInCents = BigInteger("97")
     val orderCreatedAt = Instant.parse("2025-01-01T00:00:00Z") // Wednesday
 
     val expectedPaymentDate = Instant.parse("2025-01-06T08:00:00Z")
@@ -338,6 +349,7 @@ class CalculateDisbursementsInBulkShould {
           merchantId = merchantId,
           amountInCents = orderAmountInCents,
           commissionFee = orderCommissionFee,
+          commissionFeeAmountInCents = orderCommissionFeeAmountInCents,
           createdAt = orderCreatedAt,
           disbursementId = null,
       )

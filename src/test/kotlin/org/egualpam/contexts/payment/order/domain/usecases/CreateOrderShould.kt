@@ -43,6 +43,7 @@ class CreateOrderShould {
         merchantId = merchantId,
         amountInCents = BigInteger("10229"),
         commissionFee = BigDecimal("0.95"),
+        commissionFeeAmountInCents = BigInteger("97"),
         createdAt = Instant.parse("2023-01-01T00:00:00Z"),
         disbursementId = null,
     )
@@ -96,6 +97,7 @@ class CreateOrderShould {
     argumentCaptor<Order> {
       verify(repository, times(1)).save(capture())
       assertThat(firstValue.commissionFee()).isEqualTo(BigDecimal("1.00"))
+      assertThat(firstValue.commissionFeeAmountInCents()).isEqualTo(BigInteger("50"))
     }
   }
 
@@ -119,6 +121,7 @@ class CreateOrderShould {
     argumentCaptor<Order> {
       verify(repository, times(1)).save(capture())
       assertThat(firstValue.commissionFee()).isEqualTo(BigDecimal("0.85"))
+      assertThat(firstValue.commissionFeeAmountInCents()).isEqualTo(BigInteger("255"))
     }
   }
 }
