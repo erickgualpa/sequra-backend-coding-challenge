@@ -3,9 +3,10 @@ package org.egualpam.contexts.payment.journey
 import org.assertj.core.api.Assertions.assertThat
 import org.awaitility.Awaitility.await
 import org.egualpam.contexts.payment.shared.infrastructure.configuration.AbstractIntegrationTest
-import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertNotNull
 import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.Arguments
+import org.junit.jupiter.params.provider.MethodSource
 import org.junit.jupiter.params.provider.ValueSource
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put
@@ -16,22 +17,42 @@ import java.math.BigDecimal
 import java.util.UUID
 import java.util.UUID.randomUUID
 import java.util.concurrent.TimeUnit.SECONDS
+import java.util.stream.Stream
 
 class GetYearlyReportJourney : AbstractIntegrationTest() {
 
-  @Test
-  fun `return bad request when year requested is greater than current year`() {
+  companion object {
+    @JvmStatic
+    fun arguments(): Stream<Arguments> {
+      // Disbursement Frequency, Audited
+      return Stream.of(
+          Arguments.of("DAILY", "true"),
+          Arguments.of("DAILY", "false"),
+          Arguments.of("WEEKLY", "true"),
+          Arguments.of("WEEKLY", "false"),
+      )
+    }
+  }
+
+  @ParameterizedTest
+  @ValueSource(booleans = [true, false])
+  fun `return bad request when year requested is greater than current year`(audited: Boolean) {
     mockMvc
         .perform(
-            get("/v1/reports/yearly").queryParam("year", "2026")
+            get("/v1/reports/yearly")
+                .queryParam("audited", audited.toString())
+                .queryParam("year", "2026")
                 .accept("application/json"),
         )
         .andExpect(status().isBadRequest())
   }
 
-  @ValueSource(strings = ["DAILY", "WEEKLY"])
   @ParameterizedTest
-  fun `yearly report is returned from the disbursements calculated`(disbursementFrequency: String) {
+  @MethodSource("arguments")
+  fun `yearly report is returned from the disbursements calculated`(
+    disbursementFrequency: String,
+    audited: String
+  ) {
     // STEP 1 -> Create merchant
     val merchantId = randomUUID()
 
@@ -75,8 +96,6 @@ class GetYearlyReportJourney : AbstractIntegrationTest() {
         """
         {
           "year": 2025,
-          "disbursements": 6,
-          "amountDisbursed": "1999.98",
           "amountDisbursedWithoutFees": "1983.00",
           "feesAmount": "16.98",
           "monthlyFeesChargedCount": 8,
@@ -85,17 +104,20 @@ class GetYearlyReportJourney : AbstractIntegrationTest() {
         """.trimIndent()
     mockMvc
         .perform(
-            get("/v1/reports/yearly").queryParam("year", "2025")
+            get("/v1/reports/yearly")
+                .queryParam("audited", audited)
+                .queryParam("year", "2025")
                 .accept("application/json"),
         )
         .andExpect(status().isOk())
         .andExpect(content().json(response))
   }
 
-  @ValueSource(strings = ["DAILY", "WEEKLY"])
   @ParameterizedTest
+  @MethodSource("arguments")
   fun `yearly report from full year is returned from the disbursements calculated`(
-    disbursementFrequency: String
+    disbursementFrequency: String,
+    audited: String,
   ) {
     // STEP 1 -> Create merchant
     val merchantId = randomUUID()
@@ -143,8 +165,6 @@ class GetYearlyReportJourney : AbstractIntegrationTest() {
         """
         {
           "year": 2024,
-          "disbursements": 5,
-          "amountDisbursed": "1666.65",
           "amountDisbursedWithoutFees": "1652.50",
           "feesAmount": "14.15",
           "monthlyFeesChargedCount": 12,
@@ -153,15 +173,21 @@ class GetYearlyReportJourney : AbstractIntegrationTest() {
         """.trimIndent()
     mockMvc
         .perform(
-            get("/v1/reports/yearly").queryParam("year", "2024")
+            get("/v1/reports/yearly")
+                .queryParam("audited", audited)
+                .queryParam("year", "2024")
                 .accept("application/json"),
         )
         .andExpect(status().isOk())
         .andExpect(content().json(response))
   }
 
-  @Test
-  fun `yearly report handles multiple orders for same disbursement correctly`() {
+  @ParameterizedTest
+  @MethodSource("arguments")
+  fun `yearly report handles multiple orders for same disbursement correctly`(
+    disbursementFrequency: String,
+    audited: String,
+  ) {
     // STEP 1 -> Create merchant
     val merchantId = randomUUID()
 
@@ -170,7 +196,7 @@ class GetYearlyReportJourney : AbstractIntegrationTest() {
         reference = randomAlphanumeric(10),
         email = "merchant@email.com",
         liveOn = "2024-07-10",
-        disbursementFrequency = "DAILY",
+        disbursementFrequency = disbursementFrequency,
         minimumMonthlyFee = "5.0",
     )
 
@@ -235,8 +261,6 @@ class GetYearlyReportJourney : AbstractIntegrationTest() {
         """
       {
         "year": 2025,
-        "disbursements": 3,
-        "amountDisbursed": "500.00",
         "amountDisbursedWithoutFees": "495.25",
         "feesAmount": "4.75",
         "monthlyFeesChargedCount": 8,
@@ -246,7 +270,9 @@ class GetYearlyReportJourney : AbstractIntegrationTest() {
 
     mockMvc
         .perform(
-            get("/v1/reports/yearly").queryParam("year", "2025")
+            get("/v1/reports/yearly")
+                .queryParam("audited", audited)
+                .queryParam("year", "2025")
                 .accept("application/json"),
         )
         .andExpect(status().isOk())

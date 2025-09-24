@@ -5,21 +5,24 @@ import org.egualpam.contexts.payment.disbursement.domain.DisbursementCriteria
 import org.egualpam.contexts.payment.disbursement.domain.DisbursementRepository
 import org.egualpam.contexts.payment.merchant.domain.MerchantRepository
 import org.egualpam.contexts.payment.merchant.domain.exceptions.MerchantNotFound
-import org.egualpam.contexts.payment.order.domain.OrderCriteria
-import org.egualpam.contexts.payment.order.domain.OrderRepository
 import org.egualpam.contexts.payment.report.domain.exceptions.InvalidReportRequested
 import java.math.BigInteger
 import java.time.Clock
 import java.time.ZoneOffset.UTC
 import java.util.UUID
 
-// TODO: Consider review naming on this class
+// TODO: Compare with GetAuditedYearlyReport and check what can be merged
 class GetYearlyReport(
   private val merchantRepository: MerchantRepository,
   private val disbursementRepository: DisbursementRepository,
-  private val orderRepository: OrderRepository,
   private val clock: Clock
 ) {
+
+  companion object {
+    private const val FIRST_MONTH_OF_YEAR = 1
+    private const val LAST_MONTH_OF_YEAR = 12
+  }
+
   fun execute(query: GetYearlyReportQuery): YearlyReportDto {
     val year = query.year
     val currentDateTime = clock.instant().atOffset(UTC)
@@ -31,7 +34,6 @@ class GetYearlyReport(
     val disbursementCriteria = DisbursementCriteria(year)
     val disbursements = disbursementRepository.find(disbursementCriteria)
 
-    var amountDisbursedInCents = BigInteger.ZERO
     var amountDisbursedWithoutFeesInCents = BigInteger.ZERO
     var feesAmountInCents = BigInteger.ZERO
 
@@ -40,12 +42,12 @@ class GetYearlyReport(
 
     val lastEvaluatedMonth =
         if (year == currentDateTime.year) currentDateTime.monthValue.minus(1)
-        else 12
+        else LAST_MONTH_OF_YEAR
 
     val disbursementsByMerchantAndMonth =
         mutableMapOf<Pair<UUID, Int>, MutableList<Disbursement>>()
 
-    (1..lastEvaluatedMonth).forEach { month ->
+    (FIRST_MONTH_OF_YEAR..lastEvaluatedMonth).forEach { month ->
       disbursements
           .groupBy { it.merchantId() }
           .forEach { (merchantId, merchantDisbursements) ->
@@ -68,22 +70,15 @@ class GetYearlyReport(
       var accumulatedFeesAmountInCents = BigInteger.ZERO
 
       disbursementsIndexed.forEach { disbursement ->
-        val orderCriteria = OrderCriteria(disbursement.id())
-        val orders = orderRepository.find(orderCriteria)
+        val disbursementMerchantAmount = disbursement.merchantAmount()
+        val disbursementCommissionFeeAmount = disbursement.commissionFeeAmount()
 
-        orders.forEach { order ->
-          val orderAmountInCents = order.amountInCents()
-          val orderFeeAmountInCents = order.commissionFeeAmountInCents()
+        amountDisbursedWithoutFeesInCents =
+            amountDisbursedWithoutFeesInCents.add(disbursementMerchantAmount)
 
-          amountDisbursedInCents = amountDisbursedInCents.add(orderAmountInCents)
-          accumulatedFeesAmountInCents = accumulatedFeesAmountInCents.add(orderFeeAmountInCents)
-
-          val amountWithoutFeeInCents = orderAmountInCents.subtract(orderFeeAmountInCents)
-          amountDisbursedWithoutFeesInCents =
-              amountDisbursedWithoutFeesInCents.add(amountWithoutFeeInCents)
-
-          feesAmountInCents = feesAmountInCents.add(orderFeeAmountInCents)
-        }
+        feesAmountInCents = feesAmountInCents.add(disbursementCommissionFeeAmount)
+        accumulatedFeesAmountInCents =
+            accumulatedFeesAmountInCents.add(disbursementCommissionFeeAmount)
       }
 
       if (accumulatedFeesAmountInCents < merchantMinimumMonthlyFee) {
@@ -98,8 +93,6 @@ class GetYearlyReport(
 
     return YearlyReportDto(
         year = year,
-        disbursements = disbursements.size,
-        amountDisbursedInCents = amountDisbursedInCents,
         amountDisbursedWithoutFeesInCents = amountDisbursedWithoutFeesInCents,
         feesAmountInCents = feesAmountInCents,
         monthlyFeesChargedCount = monthlyFeesChargedCount,
@@ -114,8 +107,6 @@ data class GetYearlyReportQuery(
 
 data class YearlyReportDto(
   val year: Int,
-  val disbursements: Int,
-  val amountDisbursedInCents: BigInteger,
   val amountDisbursedWithoutFeesInCents: BigInteger,
   val feesAmountInCents: BigInteger,
   val monthlyFeesChargedCount: Int,

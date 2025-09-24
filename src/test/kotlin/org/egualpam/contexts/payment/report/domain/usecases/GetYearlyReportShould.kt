@@ -23,17 +23,17 @@ class GetYearlyReportShould {
     val clock = mock<Clock> {
       on { instant() } doReturn Instant.parse("$year-01-01T00:00:00Z")
     }
-    val testee = GetYearlyReport(
+    val testee = GetAuditedYearlyReport(
         merchantRepository,
         disbursementRepository,
         orderRepository,
         clock,
     )
 
-    val query = GetYearlyReportQuery(year)
+    val query = GetAuditedYearlyReportQuery(year)
     val report = testee.execute(query)
 
-    val expected = YearlyReportDto(
+    val expected = AuditedYearlyReportDto(
         year = year,
         disbursements = 0,
         amountDisbursedInCents = BigInteger.ZERO,

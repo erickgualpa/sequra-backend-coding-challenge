@@ -1,5 +1,7 @@
 package org.egualpam.contexts.payment.report.infrastructure.rest
 
+import org.egualpam.contexts.payment.report.domain.usecases.GetAuditedYearlyReport
+import org.egualpam.contexts.payment.report.domain.usecases.GetAuditedYearlyReportQuery
 import org.egualpam.contexts.payment.report.domain.usecases.GetYearlyReport
 import org.egualpam.contexts.payment.report.domain.usecases.GetYearlyReportQuery
 import org.egualpam.contexts.payment.shared.domain.MonetaryAmount
@@ -15,43 +17,67 @@ import org.springframework.web.bind.annotation.RestController
 @RequestMapping("/v1/reports/yearly")
 class GetYearlyReportController(
   private val transactionTemplate: TransactionTemplate,
+  private val getAuditedYearlyReport: GetAuditedYearlyReport,
   private val getYearlyReport: GetYearlyReport
 ) {
 
   @GetMapping
   fun getYearlyReport(
     @RequestParam year: Int,
+    @RequestParam(required = false, defaultValue = "false") audited: Boolean,
   ): ResponseEntity<YearlyReportResponse> {
-    val report = transactionTemplate.execute {
-      val query = GetYearlyReportQuery(year)
-      getYearlyReport.execute(query)
-    }!!
+    val response = if (audited) {
+      val report = transactionTemplate.execute {
+        val query = GetAuditedYearlyReportQuery(year)
+        getAuditedYearlyReport.execute(query)
+      }!!
 
-    val amountDisbursed = MonetaryAmount.toDecimalString(report.amountDisbursedInCents)
-    val amountDisbursedWithoutFees = MonetaryAmount.toDecimalString(
-        report.amountDisbursedWithoutFeesInCents,
-    )
-    val feesAmount = MonetaryAmount.toDecimalString(report.feesAmountInCents)
-    val monthlyFeesAmount = MonetaryAmount.toDecimalString(report.monthlyFeesChargedAmountInCents)
+      val amountDisbursed = MonetaryAmount.toDecimalString(report.amountDisbursedInCents)
+      val amountDisbursedWithoutFees = MonetaryAmount.toDecimalString(
+          report.amountDisbursedWithoutFeesInCents,
+      )
+      val feesAmount = MonetaryAmount.toDecimalString(report.feesAmountInCents)
+      val monthlyFeesAmount = MonetaryAmount.toDecimalString(report.monthlyFeesChargedAmountInCents)
 
-    val response = YearlyReportResponse(
-        year = report.year,
-        disbursements = report.disbursements,
-        amountDisbursed = amountDisbursed,
-        amountDisbursedWithoutFees = amountDisbursedWithoutFees,
-        feesAmount = feesAmount,
-        monthlyFeesChargedCount = report.monthlyFeesChargedCount,
-        monthlyFeesChargedAmount = monthlyFeesAmount,
-    )
+      YearlyReportResponse(
+          year = report.year,
+          disbursements = report.disbursements,
+          amountDisbursed = amountDisbursed,
+          amountDisbursedWithoutFees = amountDisbursedWithoutFees,
+          feesAmount = feesAmount,
+          monthlyFeesChargedCount = report.monthlyFeesChargedCount,
+          monthlyFeesChargedAmount = monthlyFeesAmount,
+      )
+    } else {
+      val report = transactionTemplate.execute {
+        val query = GetYearlyReportQuery(year)
+        getYearlyReport.execute(query)
+      }!!
 
+      val amountDisbursedWithoutFees = MonetaryAmount.toDecimalString(
+          report.amountDisbursedWithoutFeesInCents,
+      )
+      val feesAmount = MonetaryAmount.toDecimalString(report.feesAmountInCents)
+      val monthlyFeesAmount = MonetaryAmount.toDecimalString(report.monthlyFeesChargedAmountInCents)
+
+      YearlyReportResponse(
+          year = report.year,
+          disbursements = null,
+          amountDisbursed = null,
+          amountDisbursedWithoutFees = amountDisbursedWithoutFees,
+          feesAmount = feesAmount,
+          monthlyFeesChargedCount = report.monthlyFeesChargedCount,
+          monthlyFeesChargedAmount = monthlyFeesAmount,
+      )
+    }
     return ok().body(response)
   }
 }
 
 data class YearlyReportResponse(
   val year: Int,
-  val disbursements: Int,
-  val amountDisbursed: String,
+  val disbursements: Int?,
+  val amountDisbursed: String?,
   val amountDisbursedWithoutFees: String,
   val feesAmount: String,
   val monthlyFeesChargedCount: Int,
