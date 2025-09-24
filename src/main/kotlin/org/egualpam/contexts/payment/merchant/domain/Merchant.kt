@@ -1,5 +1,6 @@
 package org.egualpam.contexts.payment.merchant.domain
 
+import org.egualpam.contexts.payment.shared.domain.MonetaryAmount
 import java.math.BigInteger
 import java.time.Instant
 import java.util.UUID
@@ -10,14 +11,11 @@ class Merchant private constructor(
   private val email: String,
   private val liveOn: Instant,
   private val disbursementFrequency: MerchantDisbursementFrequency,
-  private val minimumMonthlyFeeInCents: BigInteger,
+  private val minimumMonthlyFeeInCents: MonetaryAmount,
   private val createdAt: Instant
 ) {
 
   companion object {
-
-    private const val PRECISION_DIGITS = 2
-
     fun load(
       id: UUID,
       reference: String,
@@ -32,7 +30,7 @@ class Merchant private constructor(
         email,
         liveOn,
         disbursementFrequency,
-        minimumMonthlyFeeInCents,
+        MonetaryAmount(minimumMonthlyFeeInCents),
         createdAt,
     )
 
@@ -51,13 +49,10 @@ class Merchant private constructor(
           email = email,
           liveOn = liveOn,
           disbursementFrequency = MerchantDisbursementFrequency.from(disbursementFrequency),
-          minimumMonthlyFeeInCents = scaledToCents(minimumMonthlyFee),
+          minimumMonthlyFeeInCents = MonetaryAmount.fromDecimalString(minimumMonthlyFee),
           createdAt = createdAt,
       )
     }
-
-    private fun scaledToCents(value: String): BigInteger =
-        value.toBigDecimal().movePointRight(PRECISION_DIGITS).toBigInteger()
   }
 
   fun id() = id
@@ -65,6 +60,6 @@ class Merchant private constructor(
   fun email() = email
   fun liveOn() = liveOn
   fun disbursementFrequency() = disbursementFrequency
-  fun minimumMonthlyFeeInCents() = minimumMonthlyFeeInCents
+  fun minimumMonthlyFeeInCents() = minimumMonthlyFeeInCents.value
   fun createdAt() = createdAt
 }

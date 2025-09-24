@@ -2,6 +2,7 @@ package org.egualpam.contexts.payment.report.infrastructure.rest
 
 import org.egualpam.contexts.payment.report.domain.usecases.GetYearlyReport
 import org.egualpam.contexts.payment.report.domain.usecases.GetYearlyReportQuery
+import org.egualpam.contexts.payment.shared.domain.MonetaryAmount
 import org.springframework.http.ResponseEntity
 import org.springframework.http.ResponseEntity.ok
 import org.springframework.transaction.support.TransactionTemplate
@@ -9,7 +10,6 @@ import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
-import java.math.BigInteger
 
 @RestController
 @RequestMapping("/v1/reports/yearly")
@@ -27,12 +27,12 @@ class GetYearlyReportController(
       getYearlyReport.execute(query)
     }!!
 
-    val amountDisbursed = scaleToAmountWithTwoCents(report.amountDisbursedInCents)
-    val amountDisbursedWithoutFees = scaleToAmountWithTwoCents(
+    val amountDisbursed = MonetaryAmount.toDecimalString(report.amountDisbursedInCents)
+    val amountDisbursedWithoutFees = MonetaryAmount.toDecimalString(
         report.amountDisbursedWithoutFeesInCents,
     )
-    val feesAmount = scaleToAmountWithTwoCents(report.feesAmountInCents)
-    val monthlyFeesAmount = scaleToAmountWithTwoCents(report.monthlyFeesChargedAmountInCents)
+    val feesAmount = MonetaryAmount.toDecimalString(report.feesAmountInCents)
+    val monthlyFeesAmount = MonetaryAmount.toDecimalString(report.monthlyFeesChargedAmountInCents)
 
     val response = YearlyReportResponse(
         year = report.year,
@@ -45,10 +45,6 @@ class GetYearlyReportController(
     )
 
     return ok().body(response)
-  }
-
-  private fun scaleToAmountWithTwoCents(amount: BigInteger): String {
-    return amount.toBigDecimal().movePointLeft(2).toString()
   }
 }
 

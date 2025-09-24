@@ -1,5 +1,6 @@
 package org.egualpam.contexts.payment.order.domain
 
+import org.egualpam.contexts.payment.shared.domain.MonetaryAmount
 import java.math.BigDecimal
 import java.math.BigInteger
 import java.time.Instant
@@ -8,15 +9,12 @@ import java.util.UUID
 class Order private constructor(
   private val id: String,
   private val merchantId: UUID,
-  private val amountInCents: BigInteger,
+  private val amountInCents: MonetaryAmount,
   private val commissionFee: BigDecimal,
   private var disbursementId: UUID?,
   private val createdAt: Instant,
 ) {
   companion object {
-
-    private const val PRECISION_DIGITS = 2
-
     fun load(
       id: String,
       merchantId: UUID,
@@ -27,7 +25,7 @@ class Order private constructor(
     ) = Order(
         id = id,
         merchantId = merchantId,
-        amountInCents = amountInCents,
+        amountInCents = MonetaryAmount(amountInCents),
         commissionFee = commissionFee,
         createdAt = createdAt,
         disbursementId = disbursementId,
@@ -39,13 +37,15 @@ class Order private constructor(
       amount: String,
       createdAt: Instant
     ): Order {
-      val amountInCents = scaledToCents(amount)
+      val amountInCents = MonetaryAmount.fromDecimalString(amount)
 
       val commissionFee = when {
-        amountInCents >= scaledToCents("50")
-            && amountInCents < scaledToCents("300") -> BigDecimal("0.95")
+        amountInCents.isGreaterThanOrEqualTo(MonetaryAmount.fromDecimalString("50"))
+            && amountInCents.isLessThan(MonetaryAmount.fromDecimalString("300"))
+          -> BigDecimal("0.95")
 
-        amountInCents >= scaledToCents("300") -> BigDecimal("0.85")
+        amountInCents.isGreaterThanOrEqualTo(MonetaryAmount.fromDecimalString("300"))
+          -> BigDecimal("0.85")
 
         else -> BigDecimal("1.00")
       }
@@ -53,15 +53,12 @@ class Order private constructor(
       return Order(
           id = id,
           merchantId = merchantId,
-          amountInCents = amountInCents,
+          amountInCents = MonetaryAmount.fromDecimalString(amount),
           commissionFee = commissionFee,
           createdAt = createdAt,
           disbursementId = null,
       )
     }
-
-    private fun scaledToCents(value: String): BigInteger =
-        value.toBigDecimal().movePointRight(PRECISION_DIGITS).toBigInteger()
   }
 
   fun assignDisbursement(disbursementId: UUID) {
@@ -70,7 +67,7 @@ class Order private constructor(
 
   fun id() = id
   fun merchantId() = merchantId
-  fun amountInCents() = amountInCents
+  fun amountInCents() = amountInCents.value
   fun createdAt() = createdAt
   fun commissionFee() = commissionFee
   fun disbursementId() = disbursementId
