@@ -5,12 +5,10 @@ import org.egualpam.contexts.payment.disbursement.domain.DisbursementCriteria
 import org.egualpam.contexts.payment.disbursement.domain.DisbursementRepository
 import org.egualpam.contexts.payment.merchant.domain.MerchantRepository
 import org.egualpam.contexts.payment.merchant.domain.exceptions.MerchantNotFound
-import org.egualpam.contexts.payment.order.domain.Order
 import org.egualpam.contexts.payment.order.domain.OrderCriteria
 import org.egualpam.contexts.payment.order.domain.OrderRepository
 import org.egualpam.contexts.payment.report.domain.exceptions.InvalidReportRequested
 import java.math.BigInteger
-import java.math.RoundingMode
 import java.time.Clock
 import java.time.ZoneOffset.UTC
 import java.util.UUID
@@ -75,7 +73,7 @@ class GetYearlyReport(
 
         orders.forEach { order ->
           val orderAmountInCents = order.amountInCents()
-          val orderFeeAmountInCents = order.feeAmountInCents()
+          val orderFeeAmountInCents = order.commissionFeeAmountInCents()
 
           amountDisbursedInCents = amountDisbursedInCents.add(orderAmountInCents)
           accumulatedFeesAmountInCents = accumulatedFeesAmountInCents.add(orderFeeAmountInCents)
@@ -107,16 +105,6 @@ class GetYearlyReport(
         monthlyFeesChargedCount = monthlyFeesChargedCount,
         monthlyFeesChargedAmountInCents = monthlyFeesChargedAmountInCents,
     )
-  }
-
-  private fun Order.feeAmountInCents(): BigInteger {
-    val orderAmountInCents = this.amountInCents()
-    val orderFeeAmountRaw = orderAmountInCents.toBigDecimal().multiply(
-        this.commissionFee().movePointLeft(2),
-    )
-    return orderFeeAmountRaw
-        .setScale(0, RoundingMode.HALF_UP)
-        .toBigInteger()
   }
 }
 
