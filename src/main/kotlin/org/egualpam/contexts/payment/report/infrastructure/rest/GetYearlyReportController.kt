@@ -41,7 +41,7 @@ class GetYearlyReportController(
 
       YearlyReportResponse(
           year = report.year,
-          disbursements = report.disbursements,
+          disbursementCount = report.disbursementCount,
           amountDisbursed = amountDisbursed,
           amountDisbursedWithoutFees = amountDisbursedWithoutFees,
           feesAmount = feesAmount,
@@ -62,7 +62,7 @@ class GetYearlyReportController(
 
       YearlyReportResponse(
           year = report.year,
-          disbursements = null,
+          disbursementCount = null,
           amountDisbursed = null,
           amountDisbursedWithoutFees = amountDisbursedWithoutFees,
           feesAmount = feesAmount,
@@ -76,7 +76,7 @@ class GetYearlyReportController(
 
 data class YearlyReportResponse(
   val year: Int,
-  val disbursements: Int?,
+  val disbursementCount: Int?,
   val amountDisbursed: String?,
   val amountDisbursedWithoutFees: String,
   val feesAmount: String,

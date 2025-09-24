@@ -104,7 +104,7 @@ class GetAuditedYearlyReport(
 
     return AuditedYearlyReportDto(
         year = year,
-        disbursements = disbursements.size,
+        disbursementCount = disbursements.size,
         amountDisbursedInCents = amountDisbursedInCents,
         amountDisbursedWithoutFeesInCents = amountDisbursedWithoutFeesInCents,
         feesAmountInCents = feesAmountInCents,
@@ -120,7 +120,7 @@ data class GetAuditedYearlyReportQuery(
 
 data class AuditedYearlyReportDto(
   val year: Int,
-  val disbursements: Int,
+  val disbursementCount: Int,
   val amountDisbursedInCents: BigInteger,
   val amountDisbursedWithoutFeesInCents: BigInteger,
   val feesAmountInCents: BigInteger,

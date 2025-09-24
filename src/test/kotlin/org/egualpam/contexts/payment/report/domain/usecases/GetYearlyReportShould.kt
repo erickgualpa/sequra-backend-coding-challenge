@@ -35,7 +35,7 @@ class GetYearlyReportShould {
 
     val expected = AuditedYearlyReportDto(
         year = year,
-        disbursements = 0,
+        disbursementCount = 0,
         amountDisbursedInCents = BigInteger.ZERO,
         amountDisbursedWithoutFeesInCents = BigInteger.ZERO,
         feesAmountInCents = BigInteger.ZERO,
