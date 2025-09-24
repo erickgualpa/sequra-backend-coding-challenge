@@ -21,7 +21,7 @@ class CalculateDisbursementsInBulkTask(
 
   @Scheduled(fixedDelayString = "\${tasks.calculate-disbursements-in-bulk.fixed-delay}")
   fun run() {
-    // TODO: ˚Make this view loading a use case
+    // TODO: Make this view loading a use case
     val query =
         """
         SELECT 
