@@ -1,4 +1,8 @@
-tasks:
+spring:
+  main:
+    allow-bean-definition-overriding: true
+
+  tasks:
   calculate-disbursements-in-bulk:
     fixed-delay: 250
 snapshots:

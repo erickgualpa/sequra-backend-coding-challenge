@@ -10,7 +10,7 @@ class Merchant private constructor(
   private val email: String,
   private val liveOn: Instant,
   private val disbursementFrequency: MerchantDisbursementFrequency,
-  private val minimumMonthlyFee: BigDecimal,
+  private val minimumMonthlyFee: BigDecimal, // TODO: Use BigInteger instead
   private val createdAt: Instant
 ) {
 

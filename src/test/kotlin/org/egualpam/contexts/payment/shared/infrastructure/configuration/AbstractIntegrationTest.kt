@@ -8,11 +8,32 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment.RANDOM_PORT
+import org.springframework.boot.test.context.TestConfiguration
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection
+import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Import
+import org.springframework.context.annotation.Primary
 import org.springframework.test.context.ActiveProfiles
 import org.springframework.test.web.servlet.MockMvc
 import org.testcontainers.containers.PostgreSQLContainer
+import java.time.Clock
+import java.time.Instant
+import java.time.ZoneId
+
+@TestConfiguration
+class ClockTestConfiguration {
+
+  companion object {
+    private const val DEFAULT_CURRENT_DATE = "2025-09-20T00:00:00.00Z"
+  }
+
+  @Primary
+  @Bean
+  fun clock(): Clock {
+    val default = Instant.parse(DEFAULT_CURRENT_DATE)
+    return Clock.fixed(default, ZoneId.of("UTC"))
+  }
+}
 
 @AutoConfigureMockMvc
 @ActiveProfiles("integration-test")
@@ -21,7 +42,13 @@ import org.testcontainers.containers.PostgreSQLContainer
     OrderTestRepository::class,
     DisbursementTestRepository::class,
 )
-@SpringBootTest(classes = [App::class], webEnvironment = RANDOM_PORT)
+@SpringBootTest(
+    classes = [
+      App::class,
+      ClockTestConfiguration::class,
+    ],
+    webEnvironment = RANDOM_PORT,
+)
 abstract class AbstractIntegrationTest {
 
   companion object {

@@ -32,6 +32,7 @@ class GetYearlyReportController(
         report.amountDisbursedWithoutFeesInCents,
     )
     val feesAmount = scaleToAmountWithTwoCents(report.feesAmountInCents)
+    val monthlyFeesAmount = scaleToAmountWithTwoCents(report.monthlyFeesChargedAmountInCents)
 
     val response = YearlyReportResponse(
         year = report.year,
@@ -39,6 +40,8 @@ class GetYearlyReportController(
         amountDisbursed = amountDisbursed,
         amountDisbursedWithoutFees = amountDisbursedWithoutFees,
         feesAmount = feesAmount,
+        monthlyFeesChargedCount = report.monthlyFeesChargedCount,
+        monthlyFeesChargedAmount = monthlyFeesAmount,
     )
 
     return ok().body(response)
@@ -55,4 +58,6 @@ data class YearlyReportResponse(
   val amountDisbursed: String,
   val amountDisbursedWithoutFees: String,
   val feesAmount: String,
+  val monthlyFeesChargedCount: Int,
+  val monthlyFeesChargedAmount: String,
 )
