@@ -11,10 +11,14 @@ class CreateOrder(
   private val clock: Clock
 ) {
   fun execute(command: CreateOrderCommand) {
+    val id = command.id
+
+    if (repository.exists(id)) return
+
     val createdAt = command.createdAt?.let { isoLocalDateToUTC(it) } ?: clock.instant()
 
     val order = Order.create(
-        id = command.id,
+        id = id,
         merchantId = command.merchantId,
         amount = command.amount,
         createdAt = createdAt,

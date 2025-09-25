@@ -14,6 +14,18 @@ import java.util.UUID
 class JdbcOrderRepository(
   private val jdbcTemplate: NamedParameterJdbcTemplate
 ) : OrderRepository {
+  override fun exists(id: String): Boolean {
+    val query =
+        """
+        SELECT COUNT(1)
+        FROM orders
+        WHERE id = :id
+        """.trimIndent()
+
+    val queryParams = MapSqlParameterSource("id", id)
+
+    return jdbcTemplate.queryForObject(query, queryParams, Int::class.java) == 1
+  }
 
   override fun find(id: String): Order? {
     val query =

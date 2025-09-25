@@ -6,8 +6,11 @@ import org.egualpam.contexts.payment.order.domain.OrderRepository
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
-import org.mockito.Mockito.mock
+import org.mockito.kotlin.any
 import org.mockito.kotlin.argumentCaptor
+import org.mockito.kotlin.doReturn
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import java.math.BigDecimal
@@ -17,6 +20,27 @@ import java.time.Instant
 import java.util.UUID.randomUUID
 
 class CreateOrderShould {
+
+  @Test
+  fun `not create order when already exists`() {
+    val orderId = "e653f3e14bc4"
+
+    val repository = mock<OrderRepository> {
+      on { exists(orderId) } doReturn true
+    }
+    val clock = mock<Clock>()
+    val testee = CreateOrder(repository, clock)
+
+    val command = CreateOrderCommand(
+        id = orderId,
+        merchantId = randomUUID(),
+        amount = "102.29",
+        createdAt = "2023-01-01",
+    )
+    testee.execute(command)
+
+    verify(repository, never()).save(any<Order>())
+  }
 
   @Test
   fun `create order`() {
