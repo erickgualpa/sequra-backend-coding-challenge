@@ -6,13 +6,16 @@ import org.egualpam.contexts.payment.shared.infrastructure.configuration.Abstrac
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertNotNull
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.beans.factory.annotation.Value
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate
 import org.springframework.transaction.support.TransactionTemplate
 import org.testcontainers.shaded.org.apache.commons.lang3.RandomStringUtils.randomAlphanumeric
 import java.util.UUID
 import java.util.UUID.randomUUID
 
-class CalculateDisbursementsInBulkTaskIT : AbstractIntegrationTest() {
+class CalculateDisbursementsInBulkTaskIT(
+  @param:Value("\${tasks.calculate-disbursements-in-bulk.batch-size}") private val batchSize: Int
+) : AbstractIntegrationTest() {
 
   @Autowired
   private lateinit var transactionTemplate: TransactionTemplate
@@ -48,6 +51,7 @@ class CalculateDisbursementsInBulkTaskIT : AbstractIntegrationTest() {
 
     // STEP 3 -> Calculate disbursements
     val testee = CalculateDisbursementsInBulkTask(
+        batchSize,
         transactionTemplate,
         jdbcTemplate,
         calculateDisbursementsInBulk,

@@ -4,6 +4,7 @@ import org.egualpam.contexts.payment.disbursement.domain.DisbursementRepository
 import org.egualpam.contexts.payment.disbursement.domain.usecases.CalculateDisbursementsInBulk
 import org.egualpam.contexts.payment.disbursement.infrastructure.JdbcDisbursementRepository
 import org.egualpam.contexts.payment.disbursement.infrastructure.scheduling.CalculateDisbursementsInBulkTask
+import org.springframework.beans.factory.annotation.Value
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate
@@ -21,10 +22,12 @@ class DisbursementInfraConfiguration {
 
   @Bean
   fun calculateDisbursementsInBulkTask(
+    @Value("\${tasks.calculate-disbursements-in-bulk.batch-size}") batchSize: Int,
     transactionTemplate: TransactionTemplate,
     jdbcTemplate: NamedParameterJdbcTemplate,
     calculateDisbursementsInBulk: CalculateDisbursementsInBulk,
   ) = CalculateDisbursementsInBulkTask(
+      batchSize,
       transactionTemplate,
       jdbcTemplate,
       calculateDisbursementsInBulk,

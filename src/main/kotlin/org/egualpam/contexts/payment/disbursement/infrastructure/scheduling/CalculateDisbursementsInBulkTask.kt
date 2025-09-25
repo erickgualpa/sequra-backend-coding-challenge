@@ -12,6 +12,7 @@ import java.sql.Timestamp
 import java.util.UUID
 
 class CalculateDisbursementsInBulkTask(
+  private val batchSize: Int,
   private val transactionTemplate: TransactionTemplate,
   private val jdbcTemplate: NamedParameterJdbcTemplate,
   private val calculateDisbursementsInBulk: CalculateDisbursementsInBulk
@@ -19,7 +20,7 @@ class CalculateDisbursementsInBulkTask(
 
   private val logger = LoggerFactory.getLogger(this::class.java)
 
-  @Scheduled(fixedDelayString = "\${tasks.calculate-disbursements-in-bulk.fixed-delay}")
+  @Scheduled(fixedRateString = "\${tasks.calculate-disbursements-in-bulk.fixed-rate}")
   fun run() {
     try {
       calculateDisbursementsInBulk()
@@ -29,25 +30,26 @@ class CalculateDisbursementsInBulkTask(
   }
 
   private fun calculateDisbursementsInBulk() {
-    // TODO: Make this view loading a use case
     val query =
         """
-          SELECT 
-            o.id as order_id,
-            o.created_at as order_created_at,
-            m.id as merchant_id,
-            m.live_on as merchant_live_on,
-            m.disbursement_frequency as merchant_disbursement_frequency
-          FROM orders o
-          INNER JOIN merchant m ON m.id = o.merchant_id
-          WHERE o.disbursement_id IS NULL
-          ORDER BY m.id, o.created_at ASC
-          LIMIT 1000;
-          """.trimIndent()
+        SELECT 
+          o.id as order_id,
+          o.created_at as order_created_at,
+          m.id as merchant_id,
+          m.live_on as merchant_live_on,
+          m.disbursement_frequency as merchant_disbursement_frequency
+        FROM orders o
+        INNER JOIN merchant m ON m.id = o.merchant_id
+        WHERE o.disbursement_id IS NULL
+        ORDER BY m.id, o.created_at ASC
+        LIMIT :batchSize
+        FOR UPDATE;
+        """.trimIndent()
 
     transactionTemplate.executeWithoutResult {
+      val queryParams = MapSqlParameterSource("batchSize", batchSize)
       val rowsByMerchantId =
-          jdbcTemplate.queryForList(query, MapSqlParameterSource())
+          jdbcTemplate.queryForList(query, queryParams)
               .groupBy { row -> row["merchant_id"] as UUID }
 
       rowsByMerchantId.forEach { (merchantId, rows) ->

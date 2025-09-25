@@ -1,9 +1,9 @@
 spring:
   main:
     allow-bean-definition-overriding: true
-
-  tasks:
+tasks:
   calculate-disbursements-in-bulk:
-    fixed-delay: 250
+    fixed-rate: 250
+    batch-size: 10
 snapshots:
   orders: test-orders.csv

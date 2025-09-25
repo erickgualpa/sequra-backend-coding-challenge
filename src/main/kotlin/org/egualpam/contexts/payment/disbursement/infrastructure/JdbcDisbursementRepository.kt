@@ -14,7 +14,6 @@ class JdbcDisbursementRepository(
   private val jdbcTemplate: NamedParameterJdbcTemplate
 ) : DisbursementRepository {
 
-  // TODO: Check if pessimistic locking is needed
   override fun find(id: UUID): Disbursement? {
     val query =
         """
@@ -26,7 +25,7 @@ class JdbcDisbursementRepository(
           commission_fee_amount,
           created_at
         FROM disbursements
-        WHERE id = :id
+        WHERE id = :id;
         """.trimIndent()
 
     val queryParams = MapSqlParameterSource("id", id)
