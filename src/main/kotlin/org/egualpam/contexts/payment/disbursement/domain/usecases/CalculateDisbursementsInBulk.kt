@@ -20,6 +20,7 @@ class CalculateDisbursementsInBulk(
 ) {
 
   companion object {
+    private const val DISBURSEMENT_CUT_OFF_HOUR = 7
     private const val DISBURSEMENT_PAYMENT_HOUR = 8
   }
 
@@ -28,10 +29,14 @@ class CalculateDisbursementsInBulk(
     val merchantDisbursementFrequency =
         MerchantDisbursementFrequency.valueOf(command.merchantDisbursementFrequency)
 
+    val cutOff =
+        clock.instant()
+            .dateTimeAtUTC().truncatedTo(DAYS).withHour(DISBURSEMENT_CUT_OFF_HOUR)
+
     val ordersByPaymentDate = command.orders.groupBy {
       var orderCreatedAt = it.createdAt.dateTimeAtUTC()
 
-      if (orderCreatedAt.hour >= DISBURSEMENT_PAYMENT_HOUR) {
+      if (!orderCreatedAt.isBefore(cutOff)) {
         orderCreatedAt = orderCreatedAt.plusDays(1)
       }
 
