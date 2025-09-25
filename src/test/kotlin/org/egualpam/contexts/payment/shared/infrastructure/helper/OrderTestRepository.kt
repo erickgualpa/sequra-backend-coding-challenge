@@ -42,6 +42,10 @@ class OrderTestRepository {
 
     val queryParams = mapOf("id" to id)
 
-    return jdbcTemplate.queryForMap(query, queryParams)
+    return try {
+      jdbcTemplate.queryForMap(query, queryParams)
+    } catch (_: Exception) {
+      null
+    }
   }
 }

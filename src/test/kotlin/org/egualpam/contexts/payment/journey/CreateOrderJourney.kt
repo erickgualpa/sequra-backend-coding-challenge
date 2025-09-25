@@ -95,33 +95,59 @@ class CreateOrderJourney : AbstractIntegrationTest() {
         minimumMonthlyFee = "0.0",
     )
 
-    // STEP 2 -> Create multiple orders
-    val ordersIds = setOf(
-        randomUUID().toString(),
-        randomUUID().toString(),
-        randomUUID().toString(),
-        randomUUID().toString(),
-        randomUUID().toString(),
+    // STEP 2 -> Create mixed orders that should fall into same disbursement
+    val orderCreatedAt = "2025-02-04" // Tuesday, next Monday is 2025-02-10
+    val orders = listOf(
+        Triple(
+            randomUUID().toString(),
+            "40.00",
+            40L to 3960L, // fee_amount: 40, merchant_amount: 3960
+        ),
+        Triple(
+            randomUUID().toString(),
+            "100.00",
+            95L to 9905L, // fee_amount: 95, merchant_amount: 9905
+        ),
+        Triple(
+            randomUUID().toString(),
+            "350.00",
+            298L to 34702L, // fee_amount: 298 (HALF_UP), merchant_amount: 34702
+        ),
     )
-    val orderAmount = "100.00"
-    val orderCreatedAt = "2025-02-04"
 
-    ordersIds.forEach { orderId ->
-      createOrder(orderId, merchantId, orderAmount, orderCreatedAt)
+    orders.forEach { (id, amount, _) ->
+      createOrder(id, merchantId, amount, orderCreatedAt)
     }
 
-    // STEP 3 -> Check all orders have the same disbursement assigned
+    // STEP 3 -> All orders should have the same disbursement
+    val disbursementIds = mutableSetOf<UUID>()
     await().atMost(5, SECONDS).untilAsserted {
-      val disbursementIds = mutableSetOf<UUID>()
-
-      ordersIds.forEach { orderId ->
-        val disbursementId = orderTestRepository.find(orderId)?.get("disbursement_id")
-        assertNotNull(disbursementId)
-        disbursementIds.add(disbursementId as UUID)
+      orders.forEach { (id, _, _) ->
+        val found = orderTestRepository.find(id)?.get("disbursement_id") as UUID?
+        assertNotNull(found)
+        disbursementIds.add(found)
       }
-
       assertThat(disbursementIds).hasSize(1)
     }
+
+    val disbursementId = disbursementIds.first()
+
+    // STEP 4 -> Check disbursement amounts are aggregated correctly
+    val disbursement = disbursementTestRepository.find(disbursementId)
+    assertThat(disbursement).satisfies(
+        {
+          val paymentDate = it["payment_date"] as Timestamp
+          val expectedPaymentDate = Instant.parse("2025-02-10T08:00:00Z")
+          assertThat(paymentDate.toInstant()).isEqualTo(expectedPaymentDate)
+          val actualPaymentDayOfWeek = paymentDate.toInstant().atOffset(UTC).dayOfWeek
+          assertThat(actualPaymentDayOfWeek).isEqualTo(MONDAY)
+
+          val expectedCommissionFeeAmount = 40L + 95L + 298L
+          val expectedMerchantAmount = 3960L + 9905L + 34702L
+          assertThat(it["commission_fee_amount"]).isEqualTo(expectedCommissionFeeAmount)
+          assertThat(it["merchant_amount"]).isEqualTo(expectedMerchantAmount)
+        },
+    )
   }
 
   private fun createOrder(
