@@ -3,7 +3,6 @@ package org.egualpam.contexts.payment.disbursement.domain.usecases
 import org.egualpam.contexts.payment.disbursement.domain.Disbursement
 import org.egualpam.contexts.payment.disbursement.domain.DisbursementRepository
 import org.egualpam.contexts.payment.merchant.domain.MerchantDisbursementFrequency
-import org.egualpam.contexts.payment.merchant.domain.MerchantDisbursementFrequency.WEEKLY
 import org.egualpam.contexts.payment.order.domain.OrderCriteria
 import org.egualpam.contexts.payment.order.domain.OrderRepository
 import org.egualpam.contexts.payment.order.domain.exceptions.OrdersNotFound
@@ -35,21 +34,18 @@ class CalculateDisbursementsInBulk(
         clock.instant()
             .dateTimeAtUTC().truncatedTo(DAYS).withHour(DISBURSEMENT_CUT_OFF_HOUR)
 
-    val ordersByPaymentDate = command.orders.groupBy {
-      var orderCreatedAt = it.createdAt.dateTimeAtUTC()
+    val ordersByPaymentDate = command.orders.groupBy { order ->
+      var orderCreatedAt = order.createdAt.dateTimeAtUTC()
 
       if (!orderCreatedAt.isBefore(cutOff)) {
         orderCreatedAt = orderCreatedAt.plusDays(1)
       }
 
       val paymentDate =
-          when (merchantDisbursementFrequency) {
-            WEEKLY -> orderCreatedAt.moveForwardUntilDayOfWeek(
-                command.merchantLiveOn.dateTimeAtUTC().dayOfWeek,
-            )
-
-            else -> orderCreatedAt
-          }
+          if (merchantDisbursementFrequency.isWeekly()) {
+            val paymentDayOfWeek = command.merchantLiveOn.dateTimeAtUTC().dayOfWeek
+            orderCreatedAt.moveForwardUntilDayOfWeek(paymentDayOfWeek)
+          } else orderCreatedAt
 
       paymentDate
           .truncatedTo(DAYS)

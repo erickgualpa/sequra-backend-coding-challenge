@@ -12,4 +12,6 @@ enum class MerchantDisbursementFrequency {
         ?: throw InvalidMerchantDisbursementFrequency(value)
     }
   }
+
+  fun isWeekly(): Boolean = this == WEEKLY
 }
