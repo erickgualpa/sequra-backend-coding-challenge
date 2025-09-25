@@ -8,6 +8,7 @@ import org.egualpam.contexts.payment.order.domain.OrderCriteria
 import org.egualpam.contexts.payment.order.domain.OrderRepository
 import org.egualpam.contexts.payment.order.domain.exceptions.OrdersNotFound
 import java.time.Clock
+import java.time.DayOfWeek
 import java.time.Instant
 import java.time.OffsetDateTime
 import java.time.ZoneOffset.UTC
@@ -43,9 +44,8 @@ class CalculateDisbursementsInBulk(
 
       val paymentDate =
           when (merchantDisbursementFrequency) {
-            WEEKLY -> calculatePaymentDateGivenWeeklyFrequency(
-                orderCreatedAt = orderCreatedAt,
-                merchantLiveOn = command.merchantLiveOn.dateTimeAtUTC(),
+            WEEKLY -> orderCreatedAt.moveForwardUntilDayOfWeek(
+                command.merchantLiveOn.dateTimeAtUTC().dayOfWeek,
             )
 
             else -> orderCreatedAt
@@ -96,21 +96,12 @@ class CalculateDisbursementsInBulk(
     }
   }
 
-  private fun calculatePaymentDateGivenWeeklyFrequency(
-    orderCreatedAt: OffsetDateTime,
-    merchantLiveOn: OffsetDateTime,
-  ): OffsetDateTime {
-    val paymentDayOfWeek = merchantLiveOn.dayOfWeek
+  private fun Instant.dateTimeAtUTC(): OffsetDateTime = atZone(UTC).toOffsetDateTime()
 
-    var paymentDate = orderCreatedAt
-    while (!paymentDate.dayOfWeek.equals(paymentDayOfWeek)) {
-      paymentDate = paymentDate.plusDays(1)
-    }
-
-    return paymentDate
+  private fun OffsetDateTime.moveForwardUntilDayOfWeek(target: DayOfWeek): OffsetDateTime {
+    val daysToMove = (target.value - this.dayOfWeek.value + 7) % 7
+    return this.plusDays(daysToMove.toLong())
   }
-
-  fun Instant.dateTimeAtUTC(): OffsetDateTime = atZone(UTC).toOffsetDateTime()
 }
 
 data class CalculateDisbursementsInBulkCommand(
