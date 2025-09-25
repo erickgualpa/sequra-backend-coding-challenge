@@ -4,8 +4,9 @@ import org.assertj.core.api.Assertions.assertThat
 import org.egualpam.contexts.payment.disbursement.domain.Disbursement
 import org.egualpam.contexts.payment.disbursement.domain.DisbursementRepository
 import org.egualpam.contexts.payment.order.domain.Order
+import org.egualpam.contexts.payment.order.domain.OrderCriteria
 import org.egualpam.contexts.payment.order.domain.OrderRepository
-import org.egualpam.contexts.payment.order.domain.exceptions.OrderNotFound
+import org.egualpam.contexts.payment.order.domain.exceptions.OrdersNotFound
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.params.ParameterizedTest
@@ -67,16 +68,17 @@ class CalculateDisbursementsInBulkShould {
         ),
     )
 
+    val order = Order.load(
+        id = orderId,
+        merchantId = merchantId,
+        amountInCents = orderAmountInCents,
+        commissionFee = orderCommissionFee,
+        commissionFeeAmountInCents = orderCommissionFeeAmountInCents,
+        createdAt = orderCreatedAt,
+        disbursementId = null,
+    )
     val orderRepository = mock<OrderRepository> {
-      on { find(orderId) } doReturn Order.load(
-          id = orderId,
-          merchantId = merchantId,
-          amountInCents = orderAmountInCents,
-          commissionFee = orderCommissionFee,
-          commissionFeeAmountInCents = orderCommissionFeeAmountInCents,
-          createdAt = orderCreatedAt,
-          disbursementId = null,
-      )
+      on { find(OrderCriteria(ids = setOf(orderId))) } doReturn listOf(order)
     }
     val disbursementRepository = mock<DisbursementRepository>()
     val clock = mock<Clock> {
@@ -148,16 +150,17 @@ class CalculateDisbursementsInBulkShould {
         ),
     )
 
+    val order = Order.load(
+        id = orderId,
+        merchantId = merchantId,
+        amountInCents = orderAmountInCents,
+        commissionFee = orderCommissionFee,
+        commissionFeeAmountInCents = orderCommissionFeeAmountInCents,
+        createdAt = orderCreatedAt,
+        disbursementId = null,
+    )
     val orderRepository = mock<OrderRepository> {
-      on { find(orderId) } doReturn Order.load(
-          id = orderId,
-          merchantId = merchantId,
-          amountInCents = orderAmountInCents,
-          commissionFee = orderCommissionFee,
-          commissionFeeAmountInCents = orderCommissionFeeAmountInCents,
-          createdAt = orderCreatedAt,
-          disbursementId = null,
-      )
+      on { find(OrderCriteria(ids = setOf(orderId))) } doReturn listOf(order)
     }
     val disbursementRepository = mock<DisbursementRepository>()
     val clock = mock<Clock> {
@@ -221,16 +224,17 @@ class CalculateDisbursementsInBulkShould {
         ),
     )
 
+    val order = Order.load(
+        id = orderId,
+        merchantId = merchantId,
+        amountInCents = orderAmountInCents,
+        commissionFee = orderCommissionFee,
+        commissionFeeAmountInCents = orderCommissionFeeAmountInCents,
+        createdAt = orderCreatedAt,
+        disbursementId = null,
+    )
     val orderRepository = mock<OrderRepository> {
-      on { find(orderId) } doReturn Order.load(
-          id = orderId,
-          merchantId = merchantId,
-          amountInCents = orderAmountInCents,
-          commissionFee = orderCommissionFee,
-          commissionFeeAmountInCents = orderCommissionFeeAmountInCents,
-          createdAt = orderCreatedAt,
-          disbursementId = null,
-      )
+      on { find(OrderCriteria(ids = setOf(orderId))) } doReturn listOf(order)
     }
     val disbursementRepository = mock<DisbursementRepository>()
     val clock = mock<Clock> {
@@ -291,16 +295,17 @@ class CalculateDisbursementsInBulkShould {
         ),
     )
 
+    val order = Order.load(
+        id = orderId,
+        merchantId = merchantId,
+        amountInCents = orderAmountInCents,
+        commissionFee = orderCommissionFee,
+        commissionFeeAmountInCents = orderCommissionFeeAmountInCents,
+        createdAt = orderCreatedAt,
+        disbursementId = null,
+    )
     val orderRepository = mock<OrderRepository> {
-      on { find(orderId) } doReturn Order.load(
-          id = orderId,
-          merchantId = merchantId,
-          amountInCents = orderAmountInCents,
-          commissionFee = orderCommissionFee,
-          commissionFeeAmountInCents = orderCommissionFeeAmountInCents,
-          createdAt = orderCreatedAt,
-          disbursementId = null,
-      )
+      on { find(OrderCriteria(ids = setOf(orderId))) } doReturn listOf(order)
     }
     val disbursementRepository = mock<DisbursementRepository> {
       on { find(expectedDisbursementId) } doReturn Disbursement.load(
@@ -335,7 +340,7 @@ class CalculateDisbursementsInBulkShould {
   }
 
   @Test
-  fun `throw domain exception when order is not found`() {
+  fun `throw domain exception when any order is not found`() {
     // Given
     val merchantId = randomUUID()
     val merchantLiveOn = Instant.parse("2024-01-01T00:00:00Z") // Monday
@@ -351,7 +356,7 @@ class CalculateDisbursementsInBulkShould {
     )
 
     val orderRepository = mock<OrderRepository> {
-      on { find(orderId) } doReturn null
+      on { find(OrderCriteria(ids = setOf(orderId))) } doReturn emptyList()
     }
     val disbursementRepository = mock<DisbursementRepository>()
     val clock = mock<Clock> {
@@ -366,9 +371,9 @@ class CalculateDisbursementsInBulkShould {
         merchantDisbursementFrequency = merchantDisbursementFrequency,
         orders = orders,
     )
-    val exception = assertThrows<OrderNotFound> { testee.execute(command) }
 
     // Then
-    assertThat(exception).hasMessage("Order with id [$orderId] not found")
+    val exception = assertThrows<OrdersNotFound> { testee.execute(command) }
+    assertThat(exception).hasMessage("Orders with ids ${setOf(orderId)} not found")
   }
 }

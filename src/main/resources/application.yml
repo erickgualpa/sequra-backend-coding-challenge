@@ -1,7 +1,7 @@
 tasks:
   calculate-disbursements-in-bulk:
-    fixed-rate: 500
-    batch-size: 500
+    fixed-rate: 1000
+    batch-size: 1000
 snapshots:
   merchants: merchants.csv
   orders: orders.csv

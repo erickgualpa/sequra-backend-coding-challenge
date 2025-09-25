@@ -57,9 +57,10 @@ class JdbcOrderRepository(
   }
 
   override fun find(criteria: OrderCriteria): List<Order> {
+    val ids = criteria.ids
     val disbursementId = criteria.disbursementId
 
-    val query =
+    var query =
         """
          SELECT 
           id,
@@ -70,10 +71,22 @@ class JdbcOrderRepository(
           disbursement_id,
           created_at
         FROM orders
-        WHERE disbursement_id = :disbursementId
         """.trimIndent()
 
-    val params = MapSqlParameterSource("disbursementId", disbursementId)
+    val params = MapSqlParameterSource()
+
+    ids?.let {
+      query += " WHERE id IN (:ids)"
+      params.addValue("ids", it)
+    }
+
+    disbursementId?.let {
+      val clause =
+          if (query.contains("WHERE")) "AND"
+          else "WHERE"
+      query += " $clause disbursement_id = :disbursementId"
+      params.addValue("disbursementId", it)
+    }
 
     val rowMapper = RowMapper { rs, _ ->
       val id = rs.getString("id")

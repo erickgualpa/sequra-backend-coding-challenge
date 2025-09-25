@@ -4,8 +4,9 @@ import org.egualpam.contexts.payment.disbursement.domain.Disbursement
 import org.egualpam.contexts.payment.disbursement.domain.DisbursementRepository
 import org.egualpam.contexts.payment.merchant.domain.MerchantDisbursementFrequency
 import org.egualpam.contexts.payment.merchant.domain.MerchantDisbursementFrequency.WEEKLY
+import org.egualpam.contexts.payment.order.domain.OrderCriteria
 import org.egualpam.contexts.payment.order.domain.OrderRepository
-import org.egualpam.contexts.payment.order.domain.exceptions.OrderNotFound
+import org.egualpam.contexts.payment.order.domain.exceptions.OrdersNotFound
 import java.time.Clock
 import java.time.Instant
 import java.time.OffsetDateTime
@@ -55,7 +56,7 @@ class CalculateDisbursementsInBulk(
           .withHour(DISBURSEMENT_PAYMENT_HOUR).toInstant()
     }
 
-    ordersByPaymentDate.forEach { (paymentDate, orders) ->
+    ordersByPaymentDate.forEach { (paymentDate, ordersIndexed) ->
       val disbursementId = Disbursement.generateId(merchantId, paymentDate)
       val disbursement = disbursementRepository.find(disbursementId)
         ?: Disbursement.create(
@@ -65,12 +66,19 @@ class CalculateDisbursementsInBulk(
             createdAt = clock.instant(),
         )
 
-      val orders = orders.map { order ->
-        val orderId = order.id
-        // TODO: Consider allowing find multiple orders at once
-        val order = orderRepository.find(orderId) ?: throw OrderNotFound(orderId)
-        order.assignDisbursement(disbursementId)
-        order
+      val orderIds = ordersIndexed.map { it.id }.toSet()
+
+      val criteria = OrderCriteria(ids = orderIds)
+      val orders = orderRepository.find(criteria)
+
+      val orderIdsFound = orders.map { it.id() }.toSet()
+      val missingOrderIds = orderIds.minus(orderIdsFound)
+      if (missingOrderIds.isNotEmpty()) {
+        throw OrdersNotFound(missingOrderIds)
+      }
+
+      orders.forEach {
+        it.assignDisbursement(disbursementId)
       }
 
       val merchantAmount = orders.sumOf {

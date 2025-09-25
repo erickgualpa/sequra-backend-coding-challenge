@@ -43,7 +43,7 @@ class CalculateDisbursementsInBulkTask(
         WHERE o.disbursement_id IS NULL
         ORDER BY m.id, o.created_at ASC
         LIMIT :batchSize
-        FOR UPDATE;
+        FOR UPDATE SKIP LOCKED;
         """.trimIndent()
 
     transactionTemplate.executeWithoutResult {
@@ -79,7 +79,7 @@ class CalculateDisbursementsInBulkTask(
           throw cause
         }
 
-        logger.info("Disbursements calculated for merchant $merchantId")
+        logger.info("Disbursements calculated for ${orders.size} orders from merchant $merchantId")
       }
     }
   }

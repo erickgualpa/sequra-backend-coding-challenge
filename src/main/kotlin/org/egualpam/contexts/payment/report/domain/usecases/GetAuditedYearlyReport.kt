@@ -74,7 +74,7 @@ class GetAuditedYearlyReport(
       var accumulatedFeesAmountInCents = BigInteger.ZERO
 
       disbursementsIndexed.forEach { disbursement ->
-        val orderCriteria = OrderCriteria(disbursement.id())
+        val orderCriteria = OrderCriteria(disbursementId = disbursement.id())
         val orders = orderRepository.find(orderCriteria)
 
         orders.forEach { order ->
