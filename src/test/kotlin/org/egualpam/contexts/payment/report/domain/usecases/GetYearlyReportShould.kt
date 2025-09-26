@@ -4,7 +4,8 @@ import org.assertj.core.api.Assertions.assertThat
 import org.egualpam.contexts.payment.disbursement.domain.DisbursementRepository
 import org.egualpam.contexts.payment.merchant.domain.MerchantRepository
 import org.egualpam.contexts.payment.order.domain.OrderRepository
-import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.ValueSource
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
 import java.math.BigInteger
@@ -13,8 +14,9 @@ import java.time.Instant
 
 class GetYearlyReportShould {
 
-  @Test
-  fun `return empty report when year first month has not ended yet`() {
+  @ParameterizedTest
+  @ValueSource(booleans = [true, false])
+  fun `return empty report when year first month has not ended yet`(audited: Boolean) {
     val year = 2025
 
     val merchantRepository = mock<MerchantRepository>()
@@ -23,24 +25,24 @@ class GetYearlyReportShould {
     val clock = mock<Clock> {
       on { instant() } doReturn Instant.parse("$year-01-01T00:00:00Z")
     }
-    val testee = GetAuditedYearlyReport(
+    val testee = GetYearlyReport(
         merchantRepository,
         disbursementRepository,
         orderRepository,
         clock,
     )
 
-    val query = GetAuditedYearlyReportQuery(year)
+    val query = GetYearlyReportQuery(audited, year)
     val report = testee.execute(query)
 
-    val expected = AuditedYearlyReportDto(
+    val expected = YearlyReportDto(
         year = year,
         disbursementCount = 0,
-        amountDisbursedInCents = BigInteger.ZERO,
-        amountDisbursedWithoutFeesInCents = BigInteger.ZERO,
-        feesAmountInCents = BigInteger.ZERO,
+        amount = BigInteger.ZERO,
+        merchantAmount = BigInteger.ZERO,
+        commissionFeesAmount = BigInteger.ZERO,
         monthlyFeesChargedCount = 0,
-        monthlyFeesChargedAmountInCents = BigInteger.ZERO,
+        monthlyFeesChargedAmount = BigInteger.ZERO,
     )
     assertThat(report).usingRecursiveComparison().isEqualTo(expected)
   }

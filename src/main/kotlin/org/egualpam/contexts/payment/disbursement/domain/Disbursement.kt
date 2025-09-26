@@ -62,6 +62,7 @@ class Disbursement private constructor(
   fun id() = id
   fun merchantId() = merchantId
   fun paymentDate() = paymentDate
+  fun amount(): BigInteger = merchantAmount.value.add(commissionFeeAmount.value)
   fun merchantAmount() = merchantAmount.value
   fun commissionFeeAmount() = commissionFeeAmount.value
   fun createdAt() = createdAt
