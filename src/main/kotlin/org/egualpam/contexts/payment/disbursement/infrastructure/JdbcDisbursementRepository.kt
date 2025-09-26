@@ -54,7 +54,9 @@ class JdbcDisbursementRepository(
 
   override fun find(criteria: DisbursementCriteria): List<Disbursement> {
     val year = criteria.year
-    val query =
+    val merchantId = criteria.merchantId
+
+    var query =
         """
         SELECT 
           id,
@@ -64,10 +66,22 @@ class JdbcDisbursementRepository(
           commission_fee_amount,
           created_at
         FROM disbursements
-        WHERE EXTRACT(YEAR FROM payment_date) = :year
         """.trimIndent()
 
-    val queryParams = MapSqlParameterSource("year", year)
+    val queryParams = MapSqlParameterSource()
+
+    year?.let {
+      query += " WHERE EXTRACT(YEAR FROM payment_date) = :year"
+      queryParams.addValue("year", it)
+    }
+
+    merchantId?.let {
+      val clause =
+          if (query.contains("WHERE")) "AND"
+          else "WHERE"
+      query += " $clause merchant_id = :merchantId"
+      queryParams.addValue("merchantId", it)
+    }
 
     val rowMapper: (ResultSet, Int) -> Disbursement = { rs, _ ->
       val disbursementId = rs.getString("id")

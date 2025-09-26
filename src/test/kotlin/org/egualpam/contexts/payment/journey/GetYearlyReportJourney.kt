@@ -36,7 +36,7 @@ class GetYearlyReportJourney : AbstractIntegrationTest() {
 
   @ParameterizedTest
   @ValueSource(booleans = [true, false])
-  fun `return bad request when year requested is greater than current year`(audited: Boolean) {
+  fun `bad request is returned when year requested is greater than current year`(audited: Boolean) {
     mockMvc
         .perform(
             get("/v1/reports/yearly")
@@ -49,7 +49,7 @@ class GetYearlyReportJourney : AbstractIntegrationTest() {
 
   @ParameterizedTest
   @MethodSource("arguments")
-  fun `yearly report is returned from the disbursements calculated`(
+  fun `yearly report is returned when orders belong to different disbursements`(
     disbursementFrequency: String,
     audited: String
   ) {
@@ -115,7 +115,7 @@ class GetYearlyReportJourney : AbstractIntegrationTest() {
 
   @ParameterizedTest
   @MethodSource("arguments")
-  fun `yearly report from full year is returned from the disbursements calculated`(
+  fun `yearly report is returned when requested year has already ended`(
     disbursementFrequency: String,
     audited: String,
   ) {
@@ -184,7 +184,7 @@ class GetYearlyReportJourney : AbstractIntegrationTest() {
 
   @ParameterizedTest
   @MethodSource("arguments")
-  fun `yearly report handles multiple orders for same disbursement correctly`(
+  fun `yearly report is returned when orders belong to the same disbursement `(
     disbursementFrequency: String,
     audited: String,
   ) {
@@ -273,6 +273,91 @@ class GetYearlyReportJourney : AbstractIntegrationTest() {
             get("/v1/reports/yearly")
                 .queryParam("audited", audited)
                 .queryParam("year", "2025")
+                .accept("application/json"),
+        )
+        .andExpect(status().isOk())
+        .andExpect(content().json(response))
+  }
+
+  @ParameterizedTest
+  @MethodSource("arguments")
+  fun `yearly report is returned when merchant live_on year matches report year`(
+    disbursementFrequency: String,
+    audited: String,
+  ) {
+    // STEP 1 -> Create merchant
+    val merchantId = randomUUID()
+
+    merchantTestRepository.createMerchant(
+        id = merchantId,
+        reference = randomAlphanumeric(10),
+        email = "merchant@email.com",
+        liveOn = "2024-07-10",
+        disbursementFrequency = disbursementFrequency,
+        minimumMonthlyFee = "5.0",
+    )
+
+    // STEP 2 -> Create multiple orders planned to the same disbursement
+    val sameDayOrderIds = listOf(
+        randomUUID().toString(),
+        randomUUID().toString(),
+        randomUUID().toString(),
+    )
+    val orderAmount = "100.00" // Each order is 100.00
+    val orderDate = "2024-08-15"
+
+    sameDayOrderIds.forEach { orderId ->
+      createOrder(orderId, merchantId, orderAmount, orderDate)
+    }
+
+    // STEP 3 -> Create additional orders on different dates for comparison
+    val otherOrderIds = listOf(
+        randomUUID().toString(),
+        randomUUID().toString(),
+    )
+    otherOrderIds.forEachIndexed { index, orderId ->
+      val differentDate = "2024-09-${15 + index}"
+      createOrder(orderId, merchantId, orderAmount, differentDate)
+    }
+
+    // STEP 4 -> Check all orders have its disbursement assigned
+    await().atMost(5, SECONDS).untilAsserted {
+      (sameDayOrderIds + otherOrderIds).forEach { orderId ->
+        val order = orderTestRepository.find(orderId)
+        val disbursementId = order?.get("disbursement_id")
+        assertNotNull(disbursementId)
+      }
+    }
+
+    // STEP 5 -> Get yearly report and verify calculations
+    // Expected calculation:
+    // - August single order fee: 100.00 * 0.95% = 0.95
+    // - August total orders fee: 3 * 0.95 = 2.85
+    // - September single order fee: 100.00 * 0.95% = 0.95
+    // - September total orders fee: 2 * 0.95 = 1.9
+    // - Monthly fee charge:
+    //   - July (Merchant 'live_on' month): 5.00 - 0.00 = 5.00
+    //   - August: 5.00 - 2.85 = 2.15
+    //   - September: 5.00 - 1.9 = 3.1
+    //   - October: 5.00 - 0.00 = 5.00
+    //   - November: 5.00 - 0.00 = 5.00
+    //   - December: 5.00 - 0.00 = 5.00
+    val response =
+        """
+        {
+          "year": 2024,
+          "amountDisbursedWithoutFees": "495.25",
+          "feesAmount": "4.75",
+          "monthlyFeesChargedCount": 6,
+          "monthlyFeesChargedAmount": "25.25"
+        }
+        """.trimIndent()
+
+    mockMvc
+        .perform(
+            get("/v1/reports/yearly")
+                .queryParam("audited", audited)
+                .queryParam("year", "2024")
                 .accept("application/json"),
         )
         .andExpect(status().isOk())

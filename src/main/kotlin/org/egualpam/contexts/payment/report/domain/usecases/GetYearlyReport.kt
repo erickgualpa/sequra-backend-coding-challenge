@@ -3,13 +3,16 @@ package org.egualpam.contexts.payment.report.domain.usecases
 import org.egualpam.contexts.payment.disbursement.domain.Disbursement
 import org.egualpam.contexts.payment.disbursement.domain.DisbursementCriteria
 import org.egualpam.contexts.payment.disbursement.domain.DisbursementRepository
+import org.egualpam.contexts.payment.merchant.domain.MerchantCriteria
 import org.egualpam.contexts.payment.merchant.domain.MerchantRepository
 import org.egualpam.contexts.payment.merchant.domain.exceptions.MerchantNotFound
 import org.egualpam.contexts.payment.order.domain.OrderCriteria
 import org.egualpam.contexts.payment.order.domain.OrderRepository
 import org.egualpam.contexts.payment.report.domain.exceptions.InvalidReportRequested
+import org.egualpam.contexts.payment.shared.domain.DateRange
 import java.math.BigInteger
 import java.time.Clock
+import java.time.Year
 import java.time.ZoneOffset.UTC
 import java.util.UUID
 
@@ -34,6 +37,8 @@ class GetYearlyReport(
       throw InvalidReportRequested()
     }
 
+    var disbursementCount = 0
+
     var amount = BigInteger.ZERO
     var merchantAmount = BigInteger.ZERO
     var commissionFeesAmount = BigInteger.ZERO
@@ -43,27 +48,50 @@ class GetYearlyReport(
 
     val disbursementsByMerchantAndMonth = mutableMapOf<Pair<UUID, Int>, MutableList<Disbursement>>()
 
-    val disbursementCriteria = DisbursementCriteria(year)
-    val disbursements = disbursementRepository.find(disbursementCriteria)
-
     val cutoffMonth =
         if (year == currentDateTime.year) currentDateTime.monthValue.minus(1)
         else LAST_MONTH_OF_YEAR
 
-    disbursements
-        .groupBy { it.merchantId() }
-        .forEach { (merchantId, merchantDisbursements) ->
-          (FIRST_MONTH_OF_YEAR..cutoffMonth)
-              .forEach { month ->
-                val key = Pair(merchantId, month)
-                val disbursementsMatchingMonth = merchantDisbursements.filter {
-                  it.paymentDate().atOffset(UTC).monthValue == month
-                }
-                disbursementsByMerchantAndMonth
-                    .getOrPut(key) { mutableListOf() }
-                    .addAll(disbursementsMatchingMonth)
-              }
-        }
+    if (cutoffMonth < FIRST_MONTH_OF_YEAR) {
+      throw InvalidReportRequested()
+    }
+
+    val merchantCriteria = MerchantCriteria(
+        liveOn = DateRange(
+            to = Year.of(year)
+                .atMonth(cutoffMonth)
+                .atEndOfMonth()
+                .plusDays(1) // Date range filter is exclusive at the upper bound
+                .atStartOfDay()
+                .toInstant(UTC),
+        ),
+    )
+    val merchants = merchantRepository.find(criteria = merchantCriteria)
+
+    merchants.forEach { merchant ->
+      val merchantId = merchant.id()
+      val merchantLiveOn = merchant.liveOn().atOffset(UTC)
+      val startMonth =
+          if (merchantLiveOn.year == year) merchantLiveOn.monthValue
+          else FIRST_MONTH_OF_YEAR
+
+      val disbursementCriteria = DisbursementCriteria(
+          year = year,
+          merchantId = merchantId,
+      )
+      val merchantDisbursements = disbursementRepository.find(disbursementCriteria)
+
+      (startMonth..cutoffMonth)
+          .forEach { month ->
+            val key = Pair(merchantId, month)
+            val disbursementsMatchingMonth = merchantDisbursements.filter {
+              it.paymentDate().atOffset(UTC).monthValue == month
+            }
+            disbursementsByMerchantAndMonth
+                .getOrPut(key) { mutableListOf() }
+                .addAll(disbursementsMatchingMonth)
+          }
+    }
 
     disbursementsByMerchantAndMonth.forEach { (merchantAndMonth, disbursementsIndexed) ->
       val merchantId = merchantAndMonth.first
@@ -84,6 +112,7 @@ class GetYearlyReport(
       val sumOfMerchantAmount = disbursementTotals.sumOf { it.merchantAmount }
       val sumOfCommissionFeesAmount = disbursementTotals.sumOf { it.commissionFeesAmount }
 
+      disbursementCount += disbursementsIndexed.size
       amount = amount.add(sumOfAmount)
       merchantAmount = merchantAmount.add(sumOfMerchantAmount)
       commissionFeesAmount = commissionFeesAmount.add(sumOfCommissionFeesAmount)
@@ -97,7 +126,7 @@ class GetYearlyReport(
 
     return YearlyReportDto(
         year = year,
-        disbursementCount = disbursements.size,
+        disbursementCount = disbursementCount,
         amount = amount,
         merchantAmount = merchantAmount,
         commissionFeesAmount = commissionFeesAmount,
