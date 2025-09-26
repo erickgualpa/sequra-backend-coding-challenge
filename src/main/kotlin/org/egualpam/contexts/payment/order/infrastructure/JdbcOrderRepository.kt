@@ -3,7 +3,6 @@ package org.egualpam.contexts.payment.order.infrastructure
 import org.egualpam.contexts.payment.order.domain.Order
 import org.egualpam.contexts.payment.order.domain.OrderCriteria
 import org.egualpam.contexts.payment.order.domain.OrderRepository
-import org.springframework.dao.EmptyResultDataAccessException
 import org.springframework.jdbc.core.RowMapper
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate
@@ -25,47 +24,6 @@ class JdbcOrderRepository(
     val queryParams = MapSqlParameterSource("id", id)
 
     return jdbcTemplate.queryForObject(query, queryParams, Int::class.java) == 1
-  }
-
-  override fun find(id: String): Order? {
-    val query =
-        """
-        SELECT 
-          id,
-          merchant_id,
-          amount_in_cents,
-          commission_fee,
-          commission_fee_amount_in_cents,
-          disbursement_id,
-          created_at
-        FROM orders
-        WHERE id = :id
-        """.trimIndent()
-
-    val rowMapper = RowMapper { rs, _ ->
-      val id = rs.getString("id")
-      val merchantId = rs.getString("merchant_id")
-      val amountInCents = rs.getLong("amount_in_cents")
-      val commissionFee = rs.getBigDecimal("commission_fee")
-      val commissionFeeAmountInCents = rs.getLong("commission_fee_amount_in_cents")
-      val disbursementId: String? = rs.getString("disbursement_id")
-      val createdAt = rs.getTimestamp("created_at")
-      Order.load(
-          id = id,
-          merchantId = UUID.fromString(merchantId),
-          amountInCents = BigInteger.valueOf(amountInCents),
-          commissionFee = commissionFee,
-          commissionFeeAmountInCents = commissionFeeAmountInCents.toBigInteger(),
-          createdAt = createdAt.toInstant(),
-          disbursementId = disbursementId?.let { UUID.fromString(it) },
-      )
-    }
-
-    return try {
-      jdbcTemplate.queryForObject(query, MapSqlParameterSource("id", id), rowMapper)
-    } catch (_: EmptyResultDataAccessException) {
-      null
-    }
   }
 
   override fun find(criteria: OrderCriteria): List<Order> {

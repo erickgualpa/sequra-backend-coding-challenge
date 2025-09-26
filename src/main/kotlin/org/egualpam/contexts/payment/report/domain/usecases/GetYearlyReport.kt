@@ -5,7 +5,6 @@ import org.egualpam.contexts.payment.disbursement.domain.DisbursementCriteria
 import org.egualpam.contexts.payment.disbursement.domain.DisbursementRepository
 import org.egualpam.contexts.payment.merchant.domain.MerchantCriteria
 import org.egualpam.contexts.payment.merchant.domain.MerchantRepository
-import org.egualpam.contexts.payment.merchant.domain.exceptions.MerchantNotFound
 import org.egualpam.contexts.payment.order.domain.OrderCriteria
 import org.egualpam.contexts.payment.order.domain.OrderRepository
 import org.egualpam.contexts.payment.report.domain.exceptions.InvalidReportRequested
@@ -14,7 +13,6 @@ import java.math.BigInteger
 import java.time.Clock
 import java.time.Year
 import java.time.ZoneOffset.UTC
-import java.util.UUID
 
 class GetYearlyReport(
   private val merchantRepository: MerchantRepository,
@@ -45,8 +43,6 @@ class GetYearlyReport(
 
     var monthlyFeesChargedCount = 0
     var monthlyFeesChargedAmount = BigInteger.ZERO
-
-    val disbursementsByMerchantAndMonth = mutableMapOf<Pair<UUID, Int>, MutableList<Disbursement>>()
 
     val cutoffMonth =
         if (year == currentDateTime.year) currentDateTime.monthValue.minus(1)
@@ -79,48 +75,40 @@ class GetYearlyReport(
           year = year,
           merchantId = merchantId,
       )
-      val merchantDisbursements = disbursementRepository.find(disbursementCriteria)
+      val disbursements = disbursementRepository.find(disbursementCriteria)
 
-      (startMonth..cutoffMonth)
-          .forEach { month ->
-            val key = Pair(merchantId, month)
-            val disbursementsMatchingMonth = merchantDisbursements.filter {
-              it.paymentDate().atOffset(UTC).monthValue == month
+      (startMonth..cutoffMonth).forEach { month ->
+        val merchantMinimumMonthlyFee = merchant.minimumMonthlyFeeInCents()
+
+        val disbursementsMatchingMonth = disbursements.filter {
+          it.paymentDate().atOffset(UTC).monthValue == month
+        }
+
+        val disbursementTotals =
+            if (audited) getAuditedDisbursementTotals(disbursementsMatchingMonth)
+            else disbursementsMatchingMonth.map {
+              DisbursementTotals(
+                  amount = it.amount(),
+                  merchantAmount = it.merchantAmount(),
+                  commissionFeesAmount = it.commissionFeeAmount(),
+              )
             }
-            disbursementsByMerchantAndMonth
-                .getOrPut(key) { mutableListOf() }
-                .addAll(disbursementsMatchingMonth)
-          }
-    }
 
-    disbursementsByMerchantAndMonth.forEach { (merchantAndMonth, disbursementsIndexed) ->
-      val merchantId = merchantAndMonth.first
-      val merchant = merchantRepository.find(merchantId) ?: throw MerchantNotFound(merchantId)
-      val merchantMinimumMonthlyFee = merchant.minimumMonthlyFeeInCents()
+        val sumOfAmount = disbursementTotals.sumOf { it.amount }
+        val sumOfMerchantAmount = disbursementTotals.sumOf { it.merchantAmount }
+        val sumOfCommissionFeesAmount = disbursementTotals.sumOf { it.commissionFeesAmount }
 
-      val disbursementTotals =
-          if (audited) getAuditedDisbursementTotals(disbursementsIndexed)
-          else disbursementsIndexed.map {
-            DisbursementTotals(
-                amount = it.amount(),
-                merchantAmount = it.merchantAmount(),
-                commissionFeesAmount = it.commissionFeeAmount(),
-            )
-          }
+        disbursementCount += disbursementsMatchingMonth.size
+        amount = amount.add(sumOfAmount)
+        merchantAmount = merchantAmount.add(sumOfMerchantAmount)
+        commissionFeesAmount = commissionFeesAmount.add(sumOfCommissionFeesAmount)
 
-      val sumOfAmount = disbursementTotals.sumOf { it.amount ?: BigInteger.ZERO }
-      val sumOfMerchantAmount = disbursementTotals.sumOf { it.merchantAmount }
-      val sumOfCommissionFeesAmount = disbursementTotals.sumOf { it.commissionFeesAmount }
-
-      disbursementCount += disbursementsIndexed.size
-      amount = amount.add(sumOfAmount)
-      merchantAmount = merchantAmount.add(sumOfMerchantAmount)
-      commissionFeesAmount = commissionFeesAmount.add(sumOfCommissionFeesAmount)
-
-      if (sumOfCommissionFeesAmount < merchantMinimumMonthlyFee) {
-        monthlyFeesChargedCount++
-        val remainingAmountToMinimum = merchantMinimumMonthlyFee.subtract(sumOfCommissionFeesAmount)
-        monthlyFeesChargedAmount = monthlyFeesChargedAmount.add(remainingAmountToMinimum)
+        if (sumOfCommissionFeesAmount < merchantMinimumMonthlyFee) {
+          monthlyFeesChargedCount++
+          val remainingAmountToMinimum =
+              merchantMinimumMonthlyFee.subtract(sumOfCommissionFeesAmount)
+          monthlyFeesChargedAmount = monthlyFeesChargedAmount.add(remainingAmountToMinimum)
+        }
       }
     }
 
@@ -155,7 +143,7 @@ data class GetYearlyReportQuery(
 )
 
 data class DisbursementTotals(
-  val amount: BigInteger?,
+  val amount: BigInteger,
   val merchantAmount: BigInteger,
   val commissionFeesAmount: BigInteger,
 )
