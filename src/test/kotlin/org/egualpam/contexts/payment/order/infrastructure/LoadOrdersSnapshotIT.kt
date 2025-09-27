@@ -46,7 +46,7 @@ class LoadOrdersSnapshotIT : AbstractIntegrationTest() {
         jdbcTemplate,
         createOrder,
     )
-    testee.afterPropertiesSet()
+    testee.run(null)
 
     // STEP 3 -> Check the number of orders loaded
     val countQuery = "SELECT COUNT(*) FROM orders;"
