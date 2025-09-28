@@ -16,6 +16,15 @@ make env
 
 ---
 
+## Report
+
+| Year | Number of disbursements | Amount disbursed to merchants | Amount of order fees | Number of monthly fees charged | Amount of monthly fees charged |
+|------|-------------------------|-------------------------------|----------------------|--------------------------------|--------------------------------|
+| 2022 | 1,547                   | 37,513,720.63                 | 338,976.08           | 31                             | 574,16                         |
+| 2023 | 10,363                  | 187,980,199.15                | 1,703,962.05         | 154                            | 2,863.56                       |
+
+---
+
 ## Technical choices, trade-offs, and assumptions
 
 ### Low-level architecture
