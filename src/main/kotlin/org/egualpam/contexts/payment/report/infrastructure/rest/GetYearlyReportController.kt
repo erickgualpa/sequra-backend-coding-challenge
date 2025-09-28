@@ -1,5 +1,6 @@
 package org.egualpam.contexts.payment.report.infrastructure.rest
 
+import io.swagger.v3.oas.annotations.tags.Tag
 import org.egualpam.contexts.payment.report.domain.usecases.GetYearlyReport
 import org.egualpam.contexts.payment.report.domain.usecases.GetYearlyReportQuery
 import org.egualpam.contexts.payment.shared.domain.MonetaryAmount
@@ -11,6 +12,7 @@ import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
 
+@Tag(name = "Get yearly report")
 @RestController
 @RequestMapping("/v1/reports/yearly")
 class GetYearlyReportController(

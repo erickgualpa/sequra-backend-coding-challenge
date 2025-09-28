@@ -14,6 +14,8 @@ Setup environment❓
 make env
 ```
 
+- API documentation is available at http://localhost:8080/swagger-ui/index.html
+
 ---
 
 ## Report
