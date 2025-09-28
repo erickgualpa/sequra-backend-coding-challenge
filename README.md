@@ -54,6 +54,11 @@ make env
   point on the time-line*):
     - For operations requiring mapping into date and time values, `OffsetDateTime` is used to safely convert `Instant`
       values considering UTC.
+- The project tests are organized into four levels, from the shortest context to the widest:
+    - **Unit tests** (`*Should` suffixed): Test use case slices; domain layer is tested with infrastructure mocked.
+    - **Integration tests** (`*IT` suffixed): Test a specific infrastructure component (no mocks).
+    - **E2E tests** (`*Feature` suffixed): Test a complete use case triggered via the application API (no mocks).
+    - **Journey tests** (`*Journey` suffixed): Test full flows available in the application (no mocks).
 
 ### High-level architecture
 
