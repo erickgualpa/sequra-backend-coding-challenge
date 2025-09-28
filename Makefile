@@ -14,6 +14,7 @@ help:
 	@echo "${GREEN}Available targets:${NC}"
 	@echo "  tests                      Run tests"
 	@echo "  env                        Setup containerized environment"
+	@echo "  teardown                   Teardown environment"
 
 # ------------------------
 # Run tests
@@ -28,3 +29,9 @@ env:
 	docker compose down || true
 	./mvnw -DskipTests spring-boot:build-image
 	docker compose up -d
+
+# ------------------------
+# Teardown environment
+# ------------------------
+teardown:
+	docker compose down

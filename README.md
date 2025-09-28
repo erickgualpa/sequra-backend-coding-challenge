@@ -16,6 +16,12 @@ make env
 
 - API documentation is available at http://localhost:8080/swagger-ui/index.html
 
+Teardown environment❓
+
+```sh
+make teardown
+```
+
 ---
 
 ## Report
