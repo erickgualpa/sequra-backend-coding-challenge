@@ -96,8 +96,8 @@ class GetYearlyReportJourney : AbstractIntegrationTest() {
         """
         {
           "year": 2025,
-          "amountDisbursedWithoutFees": "1983.00",
-          "feesAmount": "16.98",
+          "merchantAmount": "1983.00",
+          "commissionFeesAmount": "16.98",
           "monthlyFeesChargedCount": 8,
           "monthlyFeesChargedAmount": "11.02"
         }
@@ -165,8 +165,8 @@ class GetYearlyReportJourney : AbstractIntegrationTest() {
         """
         {
           "year": 2024,
-          "amountDisbursedWithoutFees": "1652.50",
-          "feesAmount": "14.15",
+          "merchantAmount": "1652.50",
+          "commissionFeesAmount": "14.15",
           "monthlyFeesChargedCount": 12,
           "monthlyFeesChargedAmount": "27.85"
         }
@@ -261,8 +261,8 @@ class GetYearlyReportJourney : AbstractIntegrationTest() {
         """
       {
         "year": 2025,
-        "amountDisbursedWithoutFees": "495.25",
-        "feesAmount": "4.75",
+        "merchantAmount": "495.25",
+        "commissionFeesAmount": "4.75",
         "monthlyFeesChargedCount": 8,
         "monthlyFeesChargedAmount": "35.25"
       }
@@ -346,8 +346,8 @@ class GetYearlyReportJourney : AbstractIntegrationTest() {
         """
         {
           "year": 2024,
-          "amountDisbursedWithoutFees": "495.25",
-          "feesAmount": "4.75",
+          "merchantAmount": "495.25",
+          "commissionFeesAmount": "4.75",
           "monthlyFeesChargedCount": 6,
           "monthlyFeesChargedAmount": "25.25"
         }

@@ -28,20 +28,16 @@ class GetYearlyReportController(
       getYearlyReport.execute(query)
     }!!
 
-    val amountDisbursed = MonetaryAmount.toDecimalString(report.amount)
-    val amountDisbursedWithoutFees = MonetaryAmount.toDecimalString(report.merchantAmount)
-    val feesAmount = MonetaryAmount.toDecimalString(report.commissionFeesAmount)
-    val monthlyFeesAmount = MonetaryAmount.toDecimalString(report.monthlyFeesChargedAmount)
-
     val response = YearlyReportResponse(
         year = report.year,
         disbursementCount = report.disbursementCount,
-        amountDisbursed = amountDisbursed,
-        amountDisbursedWithoutFees = amountDisbursedWithoutFees,
-        feesAmount = feesAmount,
+        amount = MonetaryAmount.toDecimalString(report.amount),
+        merchantAmount = MonetaryAmount.toDecimalString(report.merchantAmount),
+        commissionFeesAmount = MonetaryAmount.toDecimalString(report.commissionFeesAmount),
         monthlyFeesChargedCount = report.monthlyFeesChargedCount,
-        monthlyFeesChargedAmount = monthlyFeesAmount,
+        monthlyFeesChargedAmount = MonetaryAmount.toDecimalString(report.monthlyFeesChargedAmount),
     )
+
     return ok().body(response)
   }
 }
@@ -49,9 +45,9 @@ class GetYearlyReportController(
 data class YearlyReportResponse(
   val year: Int,
   val disbursementCount: Int,
-  val amountDisbursed: String,
-  val amountDisbursedWithoutFees: String,
-  val feesAmount: String,
+  val amount: String,
+  val merchantAmount: String,
+  val commissionFeesAmount: String,
   val monthlyFeesChargedCount: Int,
   val monthlyFeesChargedAmount: String,
 )
