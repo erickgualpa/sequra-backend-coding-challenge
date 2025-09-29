@@ -1,5 +1,6 @@
 package org.egualpam.contexts.payment.shared.domain
 
+import org.egualpam.contexts.payment.shared.domain.exceptions.InvalidMonetaryAmount
 import java.math.BigDecimal
 import java.math.BigInteger
 import java.math.RoundingMode
@@ -11,10 +12,22 @@ data class MonetaryAmount(val value: BigInteger) {
 
     fun fromDecimalString(
       value: String
-    ) = value.toBigDecimal()
-        .movePointRight(PRECISION_DIGITS)
-        .toBigInteger()
-        .let { MonetaryAmount(it) }
+    ): MonetaryAmount {
+      val bigDecimalValue = try {
+        value.toBigDecimal()
+      } catch (_: NumberFormatException) {
+        throw InvalidMonetaryAmount(value)
+      }
+
+      if (bigDecimalValue < BigDecimal.ZERO) {
+        throw InvalidMonetaryAmount(value)
+      }
+
+      return bigDecimalValue
+          .movePointRight(PRECISION_DIGITS)
+          .toBigInteger()
+          .let { MonetaryAmount(it) }
+    }
 
     fun toDecimalString(
       value: BigInteger
