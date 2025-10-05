@@ -28,14 +28,14 @@ tests:
 # ------------------------
 env:
 	docker compose down || true
-	./mvnw -DskipTests spring-boot:build-image
+	./mvnw clean -DskipTests spring-boot:build-image
 	docker compose up -d
 
 # ------------------------
 # Deploy app container
 # ------------------------
 app:
-	./mvnw -DskipTests spring-boot:build-image
+	./mvnw clean -DskipTests spring-boot:build-image
 	docker compose up -d app --force-recreate
 
 # ------------------------
