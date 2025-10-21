@@ -25,8 +25,7 @@ class CalculateRefundDisbursementsInBulk(
     val merchantDisbursementFrequency =
         MerchantDisbursementFrequency.from(command.merchantDisbursementFrequency)
 
-    val refundsByPaymentDate = command.refunds
-        .map { it.id }.toSet()
+    val refundsByPaymentDate = command.refundIds
         .let { refundIds ->
           val criteria = RefundCriteria(ids = refundIds)
           val refunds = refundRepository.find(criteria)
@@ -88,10 +87,5 @@ data class CalculateRefundDisbursementsInBulkCommand(
   val merchantId: UUID,
   val merchantLiveOn: Instant,
   val merchantDisbursementFrequency: String,
-  val refunds: Set<Refund>,
-) {
-  data class Refund(
-    val id: UUID,
-    val createdAt: Instant
-  )
-}
+  val refundIds: Set<UUID>,
+)

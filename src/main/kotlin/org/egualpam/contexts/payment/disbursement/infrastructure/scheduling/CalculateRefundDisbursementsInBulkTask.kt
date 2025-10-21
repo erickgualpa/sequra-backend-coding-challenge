@@ -33,7 +33,6 @@ class CalculateRefundDisbursementsInBulkTask(
         """
         SELECT 
           r.id as refund_id,
-          r.created_at as refund_created_at,
           m.id as merchant_id,
           m.live_on as merchant_live_on,
           m.disbursement_frequency as merchant_disbursement_frequency
@@ -56,22 +55,13 @@ class CalculateRefundDisbursementsInBulkTask(
         val firstRow = rows.first()
         val merchantLiveOn = firstRow["merchant_live_on"] as Timestamp
         val merchantDisbursementFrequency = firstRow["merchant_disbursement_frequency"] as String
-
-        val refunds = rows.map { row ->
-          val refundId = row["refund_id"] as UUID
-          val refundCreatedAt = row["refund_created_at"] as Timestamp
-
-          CalculateRefundDisbursementsInBulkCommand.Refund(
-              id = refundId,
-              createdAt = refundCreatedAt.toInstant(),
-          )
-        }
+        val refundIds = rows.map { row -> row["refund_id"] as UUID }.toSet()
 
         val command = CalculateRefundDisbursementsInBulkCommand(
             merchantId = merchantId,
             merchantLiveOn = merchantLiveOn.toInstant(),
             merchantDisbursementFrequency = merchantDisbursementFrequency,
-            refunds = refunds.toSet(),
+            refundIds = refundIds,
         )
 
         try {
@@ -81,7 +71,7 @@ class CalculateRefundDisbursementsInBulkTask(
           throw cause
         }
 
-        logger.info("Disbursements calculated for ${refunds.size} refunds from merchant $merchantId")
+        logger.info("Disbursements calculated for ${refundIds.size} refunds from merchant $merchantId")
       }
     }
   }
