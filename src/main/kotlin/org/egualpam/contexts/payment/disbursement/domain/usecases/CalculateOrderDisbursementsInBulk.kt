@@ -22,8 +22,7 @@ class CalculateOrderDisbursementsInBulk(
     val merchantDisbursementFrequency =
         MerchantDisbursementFrequency.valueOf(command.merchantDisbursementFrequency)
 
-    val ordersByPaymentDate = command.orders
-        .map { it.id }.toSet()
+    val ordersByPaymentDate = command.orderIds
         .let { orderIds ->
           val criteria = OrderCriteria(ids = orderIds)
           val orders = orderRepository.find(criteria)
@@ -71,7 +70,5 @@ data class CalculateDisbursementsInBulkCommand(
   val merchantId: UUID,
   val merchantLiveOn: Instant,
   val merchantDisbursementFrequency: String,
-  val orders: Set<Order>,
-) {
-  data class Order(val id: String, val createdAt: Instant)
-}
+  val orderIds: Set<String>,
+)

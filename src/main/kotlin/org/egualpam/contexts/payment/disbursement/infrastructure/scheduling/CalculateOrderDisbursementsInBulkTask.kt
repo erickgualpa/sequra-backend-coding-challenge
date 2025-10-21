@@ -1,7 +1,6 @@
 package org.egualpam.contexts.payment.disbursement.infrastructure.scheduling
 
 import org.egualpam.contexts.payment.disbursement.domain.usecases.CalculateDisbursementsInBulkCommand
-import org.egualpam.contexts.payment.disbursement.domain.usecases.CalculateDisbursementsInBulkCommand.Order
 import org.egualpam.contexts.payment.disbursement.domain.usecases.CalculateOrderDisbursementsInBulk
 import org.slf4j.LoggerFactory
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource
@@ -56,22 +55,14 @@ class CalculateOrderDisbursementsInBulkTask(
         val firstRow = rows.first()
         val merchantLiveOn = firstRow["merchant_live_on"] as Timestamp
         val merchantDisbursementFrequency = firstRow["merchant_disbursement_frequency"] as String
-
-        val orders = rows.map { row ->
-          val orderId = row["order_id"] as String
-          val orderCreatedAt = row["order_created_at"] as Timestamp
-          Order(
-              id = orderId,
-              createdAt = orderCreatedAt.toInstant(),
-          )
-        }
+        val orders = rows.map { row -> row["order_id"] as String }.toSet()
 
         try {
           val command = CalculateDisbursementsInBulkCommand(
               merchantId = merchantId,
               merchantLiveOn = merchantLiveOn.toInstant(),
               merchantDisbursementFrequency = merchantDisbursementFrequency,
-              orders = orders.toSet(),
+              orderIds = orders.toSet(),
           )
           calculateOrderDisbursementsInBulk.execute(command)
         } catch (cause: Exception) {

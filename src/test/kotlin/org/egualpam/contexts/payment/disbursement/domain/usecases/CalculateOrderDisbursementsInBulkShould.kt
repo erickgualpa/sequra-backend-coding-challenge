@@ -61,13 +61,6 @@ class CalculateOrderDisbursementsInBulkShould {
     val orderCommissionFeeAmountInCents = BigInteger("97")
     val orderCreatedAt = Instant.parse("2025-01-01T00:00:00Z") // Wednesday
 
-    val orders = setOf(
-        CalculateDisbursementsInBulkCommand.Order(
-            id = orderId,
-            createdAt = orderCreatedAt,
-        ),
-    )
-
     val order = Order.load(
         id = orderId,
         merchantId = merchantId,
@@ -91,7 +84,7 @@ class CalculateOrderDisbursementsInBulkShould {
         merchantId = merchantId,
         merchantLiveOn = merchantLiveOn,
         merchantDisbursementFrequency = merchantDisbursementFrequency,
-        orders = orders,
+        orderIds = setOf(orderId),
     )
     testee.execute(command)
 
@@ -143,13 +136,6 @@ class CalculateOrderDisbursementsInBulkShould {
     val orderCommissionFeeAmountInCents = BigInteger("97")
     val orderCreatedAt = Instant.parse("2025-01-01T00:00:00Z") // Wednesday
 
-    val orders = setOf(
-        CalculateDisbursementsInBulkCommand.Order(
-            id = orderId,
-            createdAt = orderCreatedAt,
-        ),
-    )
-
     val order = Order.load(
         id = orderId,
         merchantId = merchantId,
@@ -173,7 +159,7 @@ class CalculateOrderDisbursementsInBulkShould {
         merchantId = merchantId,
         merchantLiveOn = merchantLiveOn,
         merchantDisbursementFrequency = merchantDisbursementFrequency,
-        orders = orders,
+        orderIds = setOf(orderId),
     )
     testee.execute(command)
 
@@ -217,13 +203,6 @@ class CalculateOrderDisbursementsInBulkShould {
     val orderCommissionFee = BigDecimal("0.95")
     val orderCommissionFeeAmountInCents = BigInteger("97")
 
-    val orders = setOf(
-        CalculateDisbursementsInBulkCommand.Order(
-            id = orderId,
-            createdAt = orderCreatedAt,
-        ),
-    )
-
     val order = Order.load(
         id = orderId,
         merchantId = merchantId,
@@ -247,7 +226,7 @@ class CalculateOrderDisbursementsInBulkShould {
         merchantId = merchantId,
         merchantLiveOn = merchantLiveOn,
         merchantDisbursementFrequency = merchantDisbursementFrequency,
-        orders = orders,
+        orderIds = setOf(orderId),
     )
     testee.execute(command)
 
@@ -288,13 +267,6 @@ class CalculateOrderDisbursementsInBulkShould {
         "${merchantId}__${expectedPaymentDate}".toByteArray(),
     )
 
-    val orders = setOf(
-        CalculateDisbursementsInBulkCommand.Order(
-            id = orderId,
-            createdAt = orderCreatedAt,
-        ),
-    )
-
     val order = Order.load(
         id = orderId,
         merchantId = merchantId,
@@ -327,7 +299,7 @@ class CalculateOrderDisbursementsInBulkShould {
         merchantId = merchantId,
         merchantLiveOn = merchantLiveOn,
         merchantDisbursementFrequency = merchantDisbursementFrequency,
-        orders = orders,
+        orderIds = setOf(orderId),
     )
     testee.execute(command)
 
@@ -348,13 +320,6 @@ class CalculateOrderDisbursementsInBulkShould {
 
     val orderId = randomUUID().toString()
 
-    val orders = setOf(
-        CalculateDisbursementsInBulkCommand.Order(
-            id = orderId,
-            createdAt = Instant.parse("2025-01-01T00:00:00Z"),
-        ),
-    )
-
     val orderRepository = mock<OrderRepository> {
       on { find(OrderCriteria(ids = setOf(orderId))) } doReturn emptyList()
     }
@@ -369,7 +334,7 @@ class CalculateOrderDisbursementsInBulkShould {
         merchantId = merchantId,
         merchantLiveOn = merchantLiveOn,
         merchantDisbursementFrequency = merchantDisbursementFrequency,
-        orders = orders,
+        orderIds = setOf(orderId),
     )
 
     // Then
