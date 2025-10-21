@@ -22,16 +22,30 @@ class CalculateOrderDisbursementsInBulk(
     val merchantDisbursementFrequency =
         MerchantDisbursementFrequency.valueOf(command.merchantDisbursementFrequency)
 
-    val ordersByPaymentDate = command.orders.groupBy { order ->
-      PaymentDate.from(
-          transactionCreatedAt = order.createdAt,
-          merchantDisbursementFrequency = merchantDisbursementFrequency,
-          merchantLiveOn = command.merchantLiveOn,
-          clock = clock,
-      ).value
-    }
+    val ordersByPaymentDate = command.orders
+        .map { it.id }.toSet()
+        .let { orderIds ->
+          val criteria = OrderCriteria(ids = orderIds)
+          val orders = orderRepository.find(criteria)
 
-    ordersByPaymentDate.forEach { (paymentDate, ordersIndexed) ->
+          val orderIdsFound = orders.map { it.id() }.toSet()
+          val missingOrderIds = orderIds.minus(orderIdsFound)
+          if (missingOrderIds.isNotEmpty()) {
+            throw OrdersNotFound(missingOrderIds)
+          }
+
+          orders
+        }
+        .groupBy { order ->
+          PaymentDate.from(
+              transactionCreatedAt = order.createdAt(),
+              merchantDisbursementFrequency = merchantDisbursementFrequency,
+              merchantLiveOn = command.merchantLiveOn,
+              clock = clock,
+          ).value
+        }
+
+    ordersByPaymentDate.forEach { (paymentDate, orders) ->
       val disbursementId = Disbursement.generateId(merchantId, paymentDate)
       val disbursement = disbursementRepository.find(disbursementId)
         ?: Disbursement.create(
@@ -40,17 +54,6 @@ class CalculateOrderDisbursementsInBulk(
             paymentDate = paymentDate,
             createdAt = clock.instant(),
         )
-
-      val orderIds = ordersIndexed.map { it.id }.toSet()
-
-      val criteria = OrderCriteria(ids = orderIds)
-      val orders = orderRepository.find(criteria)
-
-      val orderIdsFound = orders.map { it.id() }.toSet()
-      val missingOrderIds = orderIds.minus(orderIdsFound)
-      if (missingOrderIds.isNotEmpty()) {
-        throw OrdersNotFound(missingOrderIds)
-      }
 
       orders.forEach { order ->
         disbursement.addMerchantAmount(order.amountWithoutCommissionFee())
