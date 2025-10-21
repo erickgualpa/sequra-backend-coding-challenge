@@ -40,7 +40,7 @@ class CreateRefundFeature : AbstractIntegrationTest() {
 
     // STEP 3 -> Create refund
     val refundId = randomUUID()
-    val refundAmount = "100.00"
+    val refundAmount = "50.00"
     val refundCreatedAt = "2025-01-01"
 
     val request =
@@ -68,7 +68,9 @@ class CreateRefundFeature : AbstractIntegrationTest() {
         .satisfies(
             {
               assertThat(it["order_id"]).isEqualTo(orderId)
-              assertThat(it["amount_in_cents"]).isEqualTo(10000L)
+              assertThat(it["amount_in_cents"]).isEqualTo(5000L)
+              assertThat(it["merchant_amount_diff_in_cents"]).isEqualTo(4953L)
+              assertThat(it["commission_fee_amount_diff_in_cents"]).isEqualTo(47L)
             },
         )
   }

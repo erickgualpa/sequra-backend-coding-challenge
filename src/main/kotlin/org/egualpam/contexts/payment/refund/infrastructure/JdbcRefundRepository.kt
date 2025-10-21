@@ -18,7 +18,14 @@ class JdbcRefundRepository(
 
     val query =
         """
-        select id, order_id, disbursement_id, amount_in_cents, created_at
+        select 
+          id, 
+          order_id, 
+          disbursement_id, 
+          amount_in_cents,
+          merchant_amount_diff_in_cents,
+          commission_fee_amount_diff_in_cents,
+          created_at
         from refunds
         where id in (:ids)
         """.trimIndent()
@@ -30,6 +37,8 @@ class JdbcRefundRepository(
       val orderId = rs.getString("order_id")
       val disbursementId = rs.getString("disbursement_id")?.let { UUID.fromString(it) }
       val amountInCents = rs.getLong("amount_in_cents")
+      val merchantAmountDiffInCents = rs.getLong("merchant_amount_diff_in_cents")
+      val commissionFeeAmountDiffInCents = rs.getLong("commission_fee_amount_diff_in_cents")
       val createdAt = rs.getTimestamp("created_at")
 
       Refund.load(
@@ -37,6 +46,8 @@ class JdbcRefundRepository(
           orderId = orderId,
           disbursementId = disbursementId,
           amountInCents = amountInCents.toBigInteger(),
+          merchantAmountDiffInCents = merchantAmountDiffInCents.toBigInteger(),
+          commissionFeeAmountDiffInCents = commissionFeeAmountDiffInCents.toBigInteger(),
           createdAt = createdAt.toInstant(),
       )
     }
@@ -47,8 +58,24 @@ class JdbcRefundRepository(
   override fun save(refund: Refund) {
     val sql =
         """
-        INSERT INTO refunds (id, order_id, disbursement_id, amount_in_cents, created_at)
-        VALUES (:id, :orderId, :disbursementId, :amountInCents, :createdAt)
+        INSERT INTO refunds (
+          id, 
+          order_id, 
+          disbursement_id, 
+          amount_in_cents, 
+          merchant_amount_diff_in_cents,
+          commission_fee_amount_diff_in_cents,
+          created_at
+        )
+        VALUES (
+          :id, 
+          :orderId, 
+          :disbursementId, 
+          :amountInCents, 
+          :merchantAmountDiffInCents,
+          :commissionFeeAmountDiffInCents,
+          :createdAt
+        )
         ON CONFLICT (id) DO NOTHING;
         """.trimIndent()
 
@@ -56,6 +83,8 @@ class JdbcRefundRepository(
         .addValue("id", refund.id())
         .addValue("orderId", refund.orderId())
         .addValue("amountInCents", refund.amountInCents())
+        .addValue("merchantAmountDiffInCents", refund.merchantAmountDiffInCents())
+        .addValue("commissionFeeAmountDiffInCents", refund.commissionFeeAmountDiffInCents())
         .addValue("disbursementId", refund.disbursementId())
         .addValue("createdAt", Timestamp.from(refund.createdAt()))
 
@@ -67,8 +96,24 @@ class JdbcRefundRepository(
 
     val sql =
         """
-        insert into refunds (id, order_id, disbursement_id, amount_in_cents, created_at)
-        values (:id, :orderId, :disbursementId, :amountInCents, :createdAt)
+        INSERT INTO refunds (
+          id, 
+          order_id, 
+          disbursement_id, 
+          amount_in_cents, 
+          merchant_amount_diff_in_cents,
+          commission_fee_amount_diff_in_cents,
+          created_at
+        )
+        VALUES (
+          :id, 
+          :orderId, 
+          :disbursementId, 
+          :amountInCents, 
+          :merchantAmountDiffInCents,
+          :commissionFeeAmountDiffInCents,
+          :createdAt
+        )
         ON CONFLICT (id) DO UPDATE SET
           disbursement_id = EXCLUDED.disbursement_id
         """.trimIndent()
@@ -78,6 +123,8 @@ class JdbcRefundRepository(
           "id" to refund.id(),
           "orderId" to refund.orderId(),
           "amountInCents" to refund.amountInCents(),
+          "merchantAmountDiffInCents" to refund.merchantAmountDiffInCents(),
+          "commissionFeeAmountDiffInCents" to refund.commissionFeeAmountDiffInCents(),
           "disbursementId" to refund.disbursementId(),
           "createdAt" to Timestamp.from(refund.createdAt()),
       )
