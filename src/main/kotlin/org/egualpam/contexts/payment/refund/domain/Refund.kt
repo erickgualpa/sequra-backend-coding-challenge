@@ -38,24 +38,6 @@ class Refund private constructor(
     fun create(
       id: UUID,
       orderId: String,
-      amount: String,
-      createdAt: Instant
-    ): Refund {
-      val amountInCents = MonetaryAmount.fromDecimalString(amount)
-      return Refund(
-          id = id,
-          orderId = orderId,
-          disbursementId = null,
-          amountInCents = amountInCents,
-          createdAt = createdAt,
-          merchantAmountDiffInCents = MonetaryAmount(BigInteger.ZERO),
-          commissionFeeAmountDiffInCents = MonetaryAmount(BigInteger.ZERO),
-      )
-    }
-
-    fun createV2(
-      id: UUID,
-      orderId: String,
       orderAmount: BigInteger,
       orderCommissionFee: BigInteger,
       amount: String,

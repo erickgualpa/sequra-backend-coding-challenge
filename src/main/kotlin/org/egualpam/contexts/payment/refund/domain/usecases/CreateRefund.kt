@@ -23,7 +23,7 @@ class CreateRefund(
             .find(criteria = OrderCriteria(ids = setOf(orderId)))
             .firstOrNull() ?: throw OrderNotFound(orderId)
 
-    val refund = Refund.createV2(
+    val refund = Refund.create(
         id = command.id,
         orderId = orderId,
         amount = command.amount,
