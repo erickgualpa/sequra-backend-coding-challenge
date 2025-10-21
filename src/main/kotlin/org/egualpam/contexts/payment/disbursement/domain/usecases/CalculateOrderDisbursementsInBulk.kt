@@ -52,19 +52,11 @@ class CalculateOrderDisbursementsInBulk(
         throw OrdersNotFound(missingOrderIds)
       }
 
-      orders.forEach {
-        it.assignDisbursement(disbursementId)
+      orders.forEach { order ->
+        disbursement.addMerchantAmount(order.amountWithoutCommissionFee())
+        disbursement.addCommissionFeeAmount(order.commissionFeeAmountInCents())
+        order.assignDisbursement(disbursementId)
       }
-
-      val merchantAmount = orders.sumOf {
-        it.amountWithoutCommissionFee()
-      }
-      val commissionFeeAmount = orders.sumOf {
-        it.commissionFeeAmountInCents()
-      }
-
-      disbursement.addMerchantAmount(merchantAmount)
-      disbursement.addCommissionFeeAmount(commissionFeeAmount)
 
       disbursementRepository.save(disbursement)
       orderRepository.save(orders)
