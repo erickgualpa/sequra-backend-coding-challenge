@@ -4,14 +4,12 @@ import org.egualpam.contexts.payment.disbursement.domain.Disbursement
 import org.egualpam.contexts.payment.disbursement.domain.DisbursementRepository
 import org.egualpam.contexts.payment.disbursement.domain.PaymentDate
 import org.egualpam.contexts.payment.merchant.domain.MerchantDisbursementFrequency
-import org.egualpam.contexts.payment.order.domain.Order
 import org.egualpam.contexts.payment.order.domain.OrderCriteria
 import org.egualpam.contexts.payment.order.domain.OrderRepository
 import org.egualpam.contexts.payment.order.domain.exceptions.OrderNotFound
 import org.egualpam.contexts.payment.refund.domain.RefundCriteria
 import org.egualpam.contexts.payment.refund.domain.RefundRepository
 import org.egualpam.contexts.payment.refund.domain.exceptions.RefundsNotFound
-import org.egualpam.contexts.payment.shared.domain.MonetaryAmount
 import java.time.Clock
 import java.time.Instant
 import java.util.UUID
@@ -74,33 +72,9 @@ class CalculateRefundDisbursementsInBulk(
           createdAt = clock.instant(),
       )
 
-      val orderIds = refunds.map { it.orderId() }.toSet()
-      val orderCriteria = OrderCriteria(ids = orderIds)
-      val orders = orderRepository.find(orderCriteria)
-
       refunds.forEach { refund ->
-        val orderId = refund.orderId()
-        // TODO: Check this second searching of orders
-        val order = orders.find { it.id() == orderId } ?: throw OrderNotFound(orderId)
-
-        val orderAmount = order.amountInCents()
-        val refundAmount = refund.amountInCents()
-
-        val updatedOrderAmount = MonetaryAmount(orderAmount - refundAmount)
-        val updatedOrderCommissionFee = Order.computeCommissionFee(updatedOrderAmount)
-        val updatedOrderCommissionFeeAmount =
-            updatedOrderAmount.percentageOf(updatedOrderCommissionFee)
-        val updatedOrderAmountWithoutCommissionFee =
-            updatedOrderAmount.subtract(updatedOrderCommissionFeeAmount)
-
-        val merchantAmountDifference =
-            order.amountWithoutCommissionFee() - updatedOrderAmountWithoutCommissionFee.value
-        val commissionFeeDifference =
-            order.commissionFeeAmountInCents() - updatedOrderCommissionFeeAmount.value
-
-        disbursement.subtractMerchantAmount(merchantAmountDifference)
-        disbursement.subtractCommissionFeeAmount(commissionFeeDifference)
-
+        disbursement.subtractMerchantAmount(refund.merchantAmountDiffInCents())
+        disbursement.subtractCommissionFeeAmount(refund.commissionFeeAmountDiffInCents())
         refund.assignDisbursement(disbursementId)
       }
 
