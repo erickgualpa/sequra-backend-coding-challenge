@@ -1,6 +1,6 @@
 package org.egualpam.contexts.payment.disbursement.infrastructure.scheduling
 
-import org.egualpam.contexts.payment.disbursement.domain.usecases.CalculateDisbursementsInBulkCommand
+import org.egualpam.contexts.payment.disbursement.domain.usecases.CalculateOrderDisbursementsInBulkCommand
 import org.egualpam.contexts.payment.disbursement.domain.usecases.CalculateOrderDisbursementsInBulk
 import org.slf4j.LoggerFactory
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource
@@ -58,7 +58,7 @@ class CalculateOrderDisbursementsInBulkTask(
         val orders = rows.map { row -> row["order_id"] as String }.toSet()
 
         try {
-          val command = CalculateDisbursementsInBulkCommand(
+          val command = CalculateOrderDisbursementsInBulkCommand(
               merchantId = merchantId,
               merchantLiveOn = merchantLiveOn.toInstant(),
               merchantDisbursementFrequency = merchantDisbursementFrequency,

@@ -17,7 +17,7 @@ class CalculateOrderDisbursementsInBulk(
   private val disbursementRepository: DisbursementRepository,
   private val clock: Clock
 ) {
-  fun execute(command: CalculateDisbursementsInBulkCommand) {
+  fun execute(command: CalculateOrderDisbursementsInBulkCommand) {
     val merchantId = command.merchantId
     val merchantDisbursementFrequency =
         MerchantDisbursementFrequency.valueOf(command.merchantDisbursementFrequency)
@@ -66,7 +66,7 @@ class CalculateOrderDisbursementsInBulk(
   }
 }
 
-data class CalculateDisbursementsInBulkCommand(
+data class CalculateOrderDisbursementsInBulkCommand(
   val merchantId: UUID,
   val merchantLiveOn: Instant,
   val merchantDisbursementFrequency: String,

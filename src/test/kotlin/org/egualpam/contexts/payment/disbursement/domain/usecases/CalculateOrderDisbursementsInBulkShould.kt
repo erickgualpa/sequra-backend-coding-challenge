@@ -80,7 +80,7 @@ class CalculateOrderDisbursementsInBulkShould {
     val testee = CalculateOrderDisbursementsInBulk(orderRepository, disbursementRepository, clock)
 
     // When
-    val command = CalculateDisbursementsInBulkCommand(
+    val command = CalculateOrderDisbursementsInBulkCommand(
         merchantId = merchantId,
         merchantLiveOn = merchantLiveOn,
         merchantDisbursementFrequency = merchantDisbursementFrequency,
@@ -155,7 +155,7 @@ class CalculateOrderDisbursementsInBulkShould {
     val testee = CalculateOrderDisbursementsInBulk(orderRepository, disbursementRepository, clock)
 
     // When
-    val command = CalculateDisbursementsInBulkCommand(
+    val command = CalculateOrderDisbursementsInBulkCommand(
         merchantId = merchantId,
         merchantLiveOn = merchantLiveOn,
         merchantDisbursementFrequency = merchantDisbursementFrequency,
@@ -222,7 +222,7 @@ class CalculateOrderDisbursementsInBulkShould {
     val testee = CalculateOrderDisbursementsInBulk(orderRepository, disbursementRepository, clock)
 
     // When
-    val command = CalculateDisbursementsInBulkCommand(
+    val command = CalculateOrderDisbursementsInBulkCommand(
         merchantId = merchantId,
         merchantLiveOn = merchantLiveOn,
         merchantDisbursementFrequency = merchantDisbursementFrequency,
@@ -295,7 +295,7 @@ class CalculateOrderDisbursementsInBulkShould {
     val testee = CalculateOrderDisbursementsInBulk(orderRepository, disbursementRepository, clock)
 
     // When
-    val command = CalculateDisbursementsInBulkCommand(
+    val command = CalculateOrderDisbursementsInBulkCommand(
         merchantId = merchantId,
         merchantLiveOn = merchantLiveOn,
         merchantDisbursementFrequency = merchantDisbursementFrequency,
@@ -330,7 +330,7 @@ class CalculateOrderDisbursementsInBulkShould {
     val testee = CalculateOrderDisbursementsInBulk(orderRepository, disbursementRepository, clock)
 
     // When
-    val command = CalculateDisbursementsInBulkCommand(
+    val command = CalculateOrderDisbursementsInBulkCommand(
         merchantId = merchantId,
         merchantLiveOn = merchantLiveOn,
         merchantDisbursementFrequency = merchantDisbursementFrequency,
