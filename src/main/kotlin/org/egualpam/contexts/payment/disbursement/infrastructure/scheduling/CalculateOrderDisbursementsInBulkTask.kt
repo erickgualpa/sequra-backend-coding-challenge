@@ -1,7 +1,7 @@
 package org.egualpam.contexts.payment.disbursement.infrastructure.scheduling
 
-import org.egualpam.contexts.payment.disbursement.domain.usecases.CalculateOrderDisbursementsInBulkCommand
 import org.egualpam.contexts.payment.disbursement.domain.usecases.CalculateOrderDisbursementsInBulk
+import org.egualpam.contexts.payment.disbursement.domain.usecases.CalculateOrderDisbursementsInBulkCommand
 import org.slf4j.LoggerFactory
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate
@@ -33,7 +33,6 @@ class CalculateOrderDisbursementsInBulkTask(
         """
         SELECT 
           o.id as order_id,
-          o.created_at as order_created_at,
           m.id as merchant_id,
           m.live_on as merchant_live_on,
           m.disbursement_frequency as merchant_disbursement_frequency
