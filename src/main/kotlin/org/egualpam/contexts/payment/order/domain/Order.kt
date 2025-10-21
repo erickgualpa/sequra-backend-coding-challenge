@@ -42,16 +42,7 @@ class Order private constructor(
     ): Order {
       val amountInCents = MonetaryAmount.fromDecimalString(amount)
 
-      val commissionFee = when {
-        amountInCents.isGreaterThanOrEqualTo(MonetaryAmount.fromDecimalString("50"))
-            && amountInCents.isLessThan(MonetaryAmount.fromDecimalString("300"))
-          -> BigDecimal("0.95")
-
-        amountInCents.isGreaterThanOrEqualTo(MonetaryAmount.fromDecimalString("300"))
-          -> BigDecimal("0.85")
-
-        else -> BigDecimal("1.00")
-      }
+      val commissionFee = computeCommissionFee(amountInCents)
 
       val commissionFeeAmountInCents = amountInCents.percentageOf(commissionFee)
 
@@ -60,10 +51,21 @@ class Order private constructor(
           merchantId = merchantId,
           amountInCents = MonetaryAmount.fromDecimalString(amount),
           commissionFee = commissionFee,
-          commissionFeeAmountInCents = MonetaryAmount(commissionFeeAmountInCents),
+          commissionFeeAmountInCents = commissionFeeAmountInCents,
           createdAt = createdAt,
           disbursementId = null,
       )
+    }
+
+    fun computeCommissionFee(amountInCents: MonetaryAmount) = when {
+      amountInCents.isGreaterThanOrEqualTo(MonetaryAmount.fromDecimalString("50"))
+          && amountInCents.isLessThan(MonetaryAmount.fromDecimalString("300"))
+        -> BigDecimal("0.95")
+
+      amountInCents.isGreaterThanOrEqualTo(MonetaryAmount.fromDecimalString("300"))
+        -> BigDecimal("0.85")
+
+      else -> BigDecimal("1.00")
     }
   }
 

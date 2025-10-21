@@ -25,7 +25,7 @@ import java.util.UUID
 import java.util.UUID.randomUUID
 import java.util.stream.Stream
 
-class CalculateDisbursementsInBulkShould {
+class CalculateOrderDisbursementsInBulkShould {
 
   companion object {
     private const val DEFAULT_CREATION_DATE = "2025-01-01T00:00:00Z"
@@ -84,7 +84,7 @@ class CalculateDisbursementsInBulkShould {
     val clock = mock<Clock> {
       on { instant() } doReturn Instant.parse(DEFAULT_CREATION_DATE)
     }
-    val testee = CalculateDisbursementsInBulk(orderRepository, disbursementRepository, clock)
+    val testee = CalculateOrderDisbursementsInBulk(orderRepository, disbursementRepository, clock)
 
     // When
     val command = CalculateDisbursementsInBulkCommand(
@@ -166,7 +166,7 @@ class CalculateDisbursementsInBulkShould {
     val clock = mock<Clock> {
       on { instant() } doReturn Instant.parse(DEFAULT_CREATION_DATE)
     }
-    val testee = CalculateDisbursementsInBulk(orderRepository, disbursementRepository, clock)
+    val testee = CalculateOrderDisbursementsInBulk(orderRepository, disbursementRepository, clock)
 
     // When
     val command = CalculateDisbursementsInBulkCommand(
@@ -240,7 +240,7 @@ class CalculateDisbursementsInBulkShould {
     val clock = mock<Clock> {
       on { instant() } doReturn Instant.parse(DEFAULT_CREATION_DATE)
     }
-    val testee = CalculateDisbursementsInBulk(orderRepository, disbursementRepository, clock)
+    val testee = CalculateOrderDisbursementsInBulk(orderRepository, disbursementRepository, clock)
 
     // When
     val command = CalculateDisbursementsInBulkCommand(
@@ -320,7 +320,7 @@ class CalculateDisbursementsInBulkShould {
     val clock = mock<Clock> {
       on { instant() } doReturn Instant.parse(DEFAULT_CREATION_DATE)
     }
-    val testee = CalculateDisbursementsInBulk(orderRepository, disbursementRepository, clock)
+    val testee = CalculateOrderDisbursementsInBulk(orderRepository, disbursementRepository, clock)
 
     // When
     val command = CalculateDisbursementsInBulkCommand(
@@ -362,7 +362,7 @@ class CalculateDisbursementsInBulkShould {
     val clock = mock<Clock> {
       on { instant() } doReturn Instant.parse(DEFAULT_CREATION_DATE)
     }
-    val testee = CalculateDisbursementsInBulk(orderRepository, disbursementRepository, clock)
+    val testee = CalculateOrderDisbursementsInBulk(orderRepository, disbursementRepository, clock)
 
     // When
     val command = CalculateDisbursementsInBulkCommand(

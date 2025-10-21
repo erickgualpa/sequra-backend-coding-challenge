@@ -1,9 +1,11 @@
 package org.egualpam.contexts.payment.disbursement.infrastructure.configuration
 
 import org.egualpam.contexts.payment.disbursement.domain.DisbursementRepository
-import org.egualpam.contexts.payment.disbursement.domain.usecases.CalculateDisbursementsInBulk
+import org.egualpam.contexts.payment.disbursement.domain.usecases.CalculateOrderDisbursementsInBulk
+import org.egualpam.contexts.payment.disbursement.domain.usecases.CalculateRefundDisbursementsInBulk
 import org.egualpam.contexts.payment.disbursement.infrastructure.JdbcDisbursementRepository
-import org.egualpam.contexts.payment.disbursement.infrastructure.scheduling.CalculateDisbursementsInBulkTask
+import org.egualpam.contexts.payment.disbursement.infrastructure.scheduling.CalculateOrderDisbursementsInBulkTask
+import org.egualpam.contexts.payment.disbursement.infrastructure.scheduling.CalculateRefundDisbursementsInBulkTask
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
@@ -21,15 +23,25 @@ class DisbursementInfraConfiguration {
   ): DisbursementRepository = JdbcDisbursementRepository(jdbcTemplate)
 
   @Bean
-  fun calculateDisbursementsInBulkTask(
+  fun calculateOrderDisbursementsInBulkTask(
     @Value("\${tasks.calculate-disbursements-in-bulk.batch-size}") batchSize: Int,
     transactionTemplate: TransactionTemplate,
     jdbcTemplate: NamedParameterJdbcTemplate,
-    calculateDisbursementsInBulk: CalculateDisbursementsInBulk,
-  ) = CalculateDisbursementsInBulkTask(
+    calculateOrderDisbursementsInBulk: CalculateOrderDisbursementsInBulk,
+  ) = CalculateOrderDisbursementsInBulkTask(
       batchSize,
       transactionTemplate,
       jdbcTemplate,
-      calculateDisbursementsInBulk,
+      calculateOrderDisbursementsInBulk,
+  )
+
+  @Bean
+  fun calculateRefundDisbursementsInBulkTask(
+    @Value("\${tasks.calculate-disbursements-in-bulk.batch-size}") batchSize: Int,
+    transactionTemplate: TransactionTemplate,
+    jdbcTemplate: NamedParameterJdbcTemplate,
+    calculateRefundDisbursementsInBulk: CalculateRefundDisbursementsInBulk,
+  ) = CalculateRefundDisbursementsInBulkTask(
+      batchSize, transactionTemplate, jdbcTemplate, calculateRefundDisbursementsInBulk,
   )
 }

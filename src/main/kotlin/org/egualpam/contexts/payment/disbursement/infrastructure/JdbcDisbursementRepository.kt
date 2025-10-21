@@ -25,7 +25,8 @@ class JdbcDisbursementRepository(
           commission_fee_amount,
           created_at
         FROM disbursements
-        WHERE id = :id;
+        WHERE id = :id
+        FOR UPDATE;
         """.trimIndent()
 
     val queryParams = MapSqlParameterSource("id", id)

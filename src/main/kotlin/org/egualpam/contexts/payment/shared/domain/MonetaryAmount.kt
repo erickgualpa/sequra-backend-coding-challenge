@@ -37,12 +37,13 @@ data class MonetaryAmount(val value: BigInteger) {
   fun isGreaterThanOrEqualTo(amount: MonetaryAmount) = this.value >= amount.value
   fun isLessThan(amount: MonetaryAmount) = this.value < amount.value
 
-  fun percentageOf(percent: BigDecimal): BigInteger {
+  fun percentageOf(percent: BigDecimal): MonetaryAmount {
     val percentageFactor = percent.movePointLeft(2)
     return this.value.toBigDecimal()
         .multiply(percentageFactor)
         .setScale(0, RoundingMode.HALF_UP)
         .toBigInteger()
+        .let { MonetaryAmount(it) }
   }
 
   fun subtract(amount: MonetaryAmount) = MonetaryAmount(this.value.subtract(amount.value))

@@ -3,6 +3,7 @@ package org.egualpam.contexts.payment.disbursement.domain
 import org.egualpam.contexts.payment.shared.domain.MonetaryAmount
 import java.math.BigInteger
 import java.time.Instant
+import java.time.temporal.ChronoUnit.HOURS
 import java.util.UUID
 
 class Disbursement private constructor(
@@ -55,13 +56,23 @@ class Disbursement private constructor(
     this.merchantAmount = this.merchantAmount.value.add(amount).let { MonetaryAmount(it) }
   }
 
+  fun subtractMerchantAmount(amount: BigInteger) {
+    this.merchantAmount = this.merchantAmount.value.subtract(amount).let { MonetaryAmount(it) }
+  }
+
   fun addCommissionFeeAmount(amount: BigInteger) {
     this.commissionFeeAmount = this.commissionFeeAmount.value.add(amount).let { MonetaryAmount(it) }
+  }
+
+  fun subtractCommissionFeeAmount(amount: BigInteger) {
+    this.commissionFeeAmount =
+        this.commissionFeeAmount.value.subtract(amount).let { MonetaryAmount(it) }
   }
 
   fun id() = id
   fun merchantId() = merchantId
   fun paymentDate() = paymentDate
+  fun cutOff(): Instant = paymentDate.minus(PaymentDate.DISBURSEMENT_CUT_OFF_OFFSET.toLong(), HOURS)
   fun amount(): BigInteger = merchantAmount.value.add(commissionFeeAmount.value)
   fun merchantAmount() = merchantAmount.value
   fun commissionFeeAmount() = commissionFeeAmount.value

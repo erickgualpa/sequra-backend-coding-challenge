@@ -1,7 +1,7 @@
 package org.egualpam.contexts.payment.disbursement.infrastructure.scheduling
 
 import org.assertj.core.api.Assertions.assertThat
-import org.egualpam.contexts.payment.disbursement.domain.usecases.CalculateDisbursementsInBulk
+import org.egualpam.contexts.payment.disbursement.domain.usecases.CalculateOrderDisbursementsInBulk
 import org.egualpam.contexts.payment.shared.infrastructure.configuration.AbstractIntegrationTest
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertNotNull
@@ -13,7 +13,7 @@ import org.testcontainers.shaded.org.apache.commons.lang3.RandomStringUtils.rand
 import java.util.UUID
 import java.util.UUID.randomUUID
 
-class CalculateDisbursementsInBulkTaskIT(
+class CalculateOrderDisbursementsInBulkTaskIT(
   @param:Value("\${tasks.calculate-disbursements-in-bulk.batch-size}") private val batchSize: Int
 ) : AbstractIntegrationTest() {
 
@@ -24,7 +24,7 @@ class CalculateDisbursementsInBulkTaskIT(
   private lateinit var jdbcTemplate: NamedParameterJdbcTemplate
 
   @Autowired
-  private lateinit var calculateDisbursementsInBulk: CalculateDisbursementsInBulk
+  private lateinit var calculateOrderDisbursementsInBulk: CalculateOrderDisbursementsInBulk
 
   @Test
   fun `disbursement is updated when a new related order is created`() {
@@ -50,11 +50,11 @@ class CalculateDisbursementsInBulkTaskIT(
     )
 
     // STEP 3 -> Calculate disbursements
-    val testee = CalculateDisbursementsInBulkTask(
+    val testee = CalculateOrderDisbursementsInBulkTask(
         batchSize,
         transactionTemplate,
         jdbcTemplate,
-        calculateDisbursementsInBulk,
+        calculateOrderDisbursementsInBulk,
     )
     testee.run()
 

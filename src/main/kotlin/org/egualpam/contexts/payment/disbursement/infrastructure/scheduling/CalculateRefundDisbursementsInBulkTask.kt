@@ -1,8 +1,7 @@
 package org.egualpam.contexts.payment.disbursement.infrastructure.scheduling
 
-import org.egualpam.contexts.payment.disbursement.domain.usecases.CalculateDisbursementsInBulk
-import org.egualpam.contexts.payment.disbursement.domain.usecases.CalculateDisbursementsInBulkCommand
-import org.egualpam.contexts.payment.disbursement.domain.usecases.CalculateDisbursementsInBulkCommand.Order
+import org.egualpam.contexts.payment.disbursement.domain.usecases.CalculateRefundDisbursementsInBulk
+import org.egualpam.contexts.payment.disbursement.domain.usecases.CalculateRefundDisbursementsInBulkCommand
 import org.slf4j.LoggerFactory
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate
@@ -11,11 +10,11 @@ import org.springframework.transaction.support.TransactionTemplate
 import java.sql.Timestamp
 import java.util.UUID
 
-class CalculateDisbursementsInBulkTask(
+class CalculateRefundDisbursementsInBulkTask(
   private val batchSize: Int,
   private val transactionTemplate: TransactionTemplate,
   private val jdbcTemplate: NamedParameterJdbcTemplate,
-  private val calculateDisbursementsInBulk: CalculateDisbursementsInBulk
+  private val calculateRefundDisbursementsInBulk: CalculateRefundDisbursementsInBulk
 ) {
 
   private val logger = LoggerFactory.getLogger(this::class.java)
@@ -33,14 +32,15 @@ class CalculateDisbursementsInBulkTask(
     val query =
         """
         SELECT 
-          o.id as order_id,
-          o.created_at as order_created_at,
+          r.id as refund_id,
+          r.created_at as refund_created_at,
           m.id as merchant_id,
           m.live_on as merchant_live_on,
           m.disbursement_frequency as merchant_disbursement_frequency
-        FROM orders o
+        FROM refunds r
+        INNER JOIN orders o ON o.id = r.order_id
         INNER JOIN merchant m ON m.id = o.merchant_id
-        WHERE o.disbursement_id IS NULL
+        WHERE r.disbursement_id IS NULL
         ORDER BY m.id, o.created_at ASC
         LIMIT :batchSize
         FOR UPDATE SKIP LOCKED;
@@ -57,29 +57,31 @@ class CalculateDisbursementsInBulkTask(
         val merchantLiveOn = firstRow["merchant_live_on"] as Timestamp
         val merchantDisbursementFrequency = firstRow["merchant_disbursement_frequency"] as String
 
-        val orders = rows.map { row ->
-          val orderId = row["order_id"] as String
-          val orderCreatedAt = row["order_created_at"] as Timestamp
-          Order(
-              id = orderId,
-              createdAt = orderCreatedAt.toInstant(),
+        val refunds = rows.map { row ->
+          val refundId = row["refund_id"] as UUID
+          val refundCreatedAt = row["refund_created_at"] as Timestamp
+
+          CalculateRefundDisbursementsInBulkCommand.Refund(
+              id = refundId,
+              createdAt = refundCreatedAt.toInstant(),
           )
         }
 
+        val command = CalculateRefundDisbursementsInBulkCommand(
+            merchantId = merchantId,
+            merchantLiveOn = merchantLiveOn.toInstant(),
+            merchantDisbursementFrequency = merchantDisbursementFrequency,
+            refunds = refunds.toSet(),
+        )
+
         try {
-          val command = CalculateDisbursementsInBulkCommand(
-              merchantId = merchantId,
-              merchantLiveOn = merchantLiveOn.toInstant(),
-              merchantDisbursementFrequency = merchantDisbursementFrequency,
-              orders = orders.toSet(),
-          )
-          calculateDisbursementsInBulk.execute(command)
+          calculateRefundDisbursementsInBulk.execute(command)
         } catch (cause: Exception) {
           logger.error("Error calculating disbursements for merchant $merchantId", cause)
           throw cause
         }
 
-        logger.info("Disbursements calculated for ${orders.size} orders from merchant $merchantId")
+        logger.info("Disbursements calculated for ${refunds.size} refunds from merchant $merchantId")
       }
     }
   }

@@ -28,7 +28,7 @@ class JdbcOrderRepository(
 
   override fun find(criteria: OrderCriteria): List<Order> {
     val ids = criteria.ids
-    val disbursementId = criteria.disbursementId
+    val criteriaDisbursementId = criteria.disbursementId
 
     var query =
         """
@@ -50,7 +50,7 @@ class JdbcOrderRepository(
       params.addValue("ids", it)
     }
 
-    disbursementId?.let {
+    criteriaDisbursementId?.let {
       val clause =
           if (query.contains("WHERE")) "AND"
           else "WHERE"
@@ -64,6 +64,7 @@ class JdbcOrderRepository(
       val amountInCents = rs.getLong("amount_in_cents")
       val commissionFee = rs.getBigDecimal("commission_fee")
       val commissionFeeAmountInCents = rs.getLong("commission_fee_amount_in_cents")
+      val disbursementId: String? = rs.getString("disbursement_id")
       val createdAt = rs.getTimestamp("created_at")
       Order.load(
           id = id,
@@ -72,7 +73,7 @@ class JdbcOrderRepository(
           commissionFee = commissionFee,
           commissionFeeAmountInCents = commissionFeeAmountInCents.toBigInteger(),
           createdAt = createdAt.toInstant(),
-          disbursementId = disbursementId,
+          disbursementId = disbursementId?.let { UUID.fromString(it) },
       )
     }
 

@@ -2,54 +2,33 @@ package org.egualpam.contexts.payment.disbursement.domain.usecases
 
 import org.egualpam.contexts.payment.disbursement.domain.Disbursement
 import org.egualpam.contexts.payment.disbursement.domain.DisbursementRepository
+import org.egualpam.contexts.payment.disbursement.domain.PaymentDate
 import org.egualpam.contexts.payment.merchant.domain.MerchantDisbursementFrequency
 import org.egualpam.contexts.payment.order.domain.OrderCriteria
 import org.egualpam.contexts.payment.order.domain.OrderRepository
 import org.egualpam.contexts.payment.order.domain.exceptions.OrdersNotFound
 import java.time.Clock
-import java.time.DayOfWeek
 import java.time.Instant
-import java.time.OffsetDateTime
-import java.time.ZoneOffset.UTC
-import java.time.temporal.ChronoUnit.DAYS
 import java.util.UUID
 
-class CalculateDisbursementsInBulk(
+// TODO: Rename this use case once refactored with common code from refunds processing
+class CalculateOrderDisbursementsInBulk(
   private val orderRepository: OrderRepository,
   private val disbursementRepository: DisbursementRepository,
   private val clock: Clock
 ) {
-
-  companion object {
-    private const val DISBURSEMENT_CUT_OFF_HOUR = 7
-    private const val DISBURSEMENT_PAYMENT_HOUR = 8
-  }
-
   fun execute(command: CalculateDisbursementsInBulkCommand) {
     val merchantId = command.merchantId
     val merchantDisbursementFrequency =
         MerchantDisbursementFrequency.valueOf(command.merchantDisbursementFrequency)
 
-    val cutOff =
-        clock.instant()
-            .dateTimeAtUTC().truncatedTo(DAYS).withHour(DISBURSEMENT_CUT_OFF_HOUR)
-
     val ordersByPaymentDate = command.orders.groupBy { order ->
-      var orderCreatedAt = order.createdAt.dateTimeAtUTC()
-
-      if (!orderCreatedAt.isBefore(cutOff)) {
-        orderCreatedAt = orderCreatedAt.plusDays(1)
-      }
-
-      val paymentDate =
-          if (merchantDisbursementFrequency.isWeekly()) {
-            val paymentDayOfWeek = command.merchantLiveOn.dateTimeAtUTC().dayOfWeek
-            orderCreatedAt.moveForwardUntilDayOfWeek(paymentDayOfWeek)
-          } else orderCreatedAt
-
-      paymentDate
-          .truncatedTo(DAYS)
-          .withHour(DISBURSEMENT_PAYMENT_HOUR).toInstant()
+      PaymentDate.from(
+          transactionCreatedAt = order.createdAt,
+          merchantDisbursementFrequency = merchantDisbursementFrequency,
+          merchantLiveOn = command.merchantLiveOn,
+          clock = clock,
+      ).value
     }
 
     ordersByPaymentDate.forEach { (paymentDate, ordersIndexed) ->
@@ -90,13 +69,6 @@ class CalculateDisbursementsInBulk(
       disbursementRepository.save(disbursement)
       orderRepository.save(orders)
     }
-  }
-
-  private fun Instant.dateTimeAtUTC(): OffsetDateTime = atZone(UTC).toOffsetDateTime()
-
-  private fun OffsetDateTime.moveForwardUntilDayOfWeek(target: DayOfWeek): OffsetDateTime {
-    val daysToMove = (target.value - this.dayOfWeek.value + 7) % 7
-    return this.plusDays(daysToMove.toLong())
   }
 }
 
