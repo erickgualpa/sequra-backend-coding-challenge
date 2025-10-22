@@ -44,7 +44,7 @@ class CalculateRefundDisbursementsInBulk(
 
           val order = orderRepository
               .find(criteria = OrderCriteria(ids = setOf(orderId)))
-              .firstOrNull() ?: throw OrderNotFound(refund.orderId())
+              .firstOrNull() ?: throw OrderNotFound(orderId)
 
           val orderDisbursementId = order.disbursementId() ?: TODO("Order disbursement id is null")
           val disbursement =
@@ -54,7 +54,7 @@ class CalculateRefundDisbursementsInBulk(
             disbursement.paymentDate()
           } else {
             PaymentDate.from(
-                transactionCreatedAt = refund.createdAt(),
+                transactionCreatedAt = refundCreatedAt,
                 merchantDisbursementFrequency = merchantDisbursementFrequency,
                 merchantLiveOn = command.merchantLiveOn,
                 clock = clock,
@@ -64,12 +64,13 @@ class CalculateRefundDisbursementsInBulk(
 
     refundsByPaymentDate.forEach { (paymentDate, refunds) ->
       val disbursementId = Disbursement.generateId(merchantId, paymentDate)
-      val disbursement = disbursementRepository.find(disbursementId) ?: Disbursement.create(
-          id = disbursementId,
-          merchantId = merchantId,
-          paymentDate = paymentDate,
-          createdAt = clock.instant(),
-      )
+      val disbursement = disbursementRepository.find(disbursementId)
+        ?: Disbursement.create(
+            id = disbursementId,
+            merchantId = merchantId,
+            paymentDate = paymentDate,
+            createdAt = clock.instant(),
+        )
 
       refunds.forEach { refund ->
         disbursement.subtractMerchantAmount(refund.merchantAmountDiffInCents())

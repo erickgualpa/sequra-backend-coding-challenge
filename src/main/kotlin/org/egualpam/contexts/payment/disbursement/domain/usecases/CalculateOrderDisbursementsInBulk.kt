@@ -20,7 +20,7 @@ class CalculateOrderDisbursementsInBulk(
   fun execute(command: CalculateOrderDisbursementsInBulkCommand) {
     val merchantId = command.merchantId
     val merchantDisbursementFrequency =
-        MerchantDisbursementFrequency.valueOf(command.merchantDisbursementFrequency)
+        MerchantDisbursementFrequency.from(command.merchantDisbursementFrequency)
 
     val ordersByPaymentDate = command.orderIds
         .let { orderIds ->
