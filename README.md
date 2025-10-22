@@ -72,7 +72,7 @@ make teardown
 
 <img src="./assets/high-level-architecture.png" alt="High-level architecture diagram" width="475"/>
 
-- `CalculateDisbursementsInBulkTask` centralizes **how disbursement processing is implemented**:
+- **How disbursement processing is implemented**:
     - Asynchronous task that runs every `N` ms on `M` rows from the `orders` table. `N` and `M` are configurable
       properties (can be tuned by profile):
         - `N` → `tasks.calculate-disbursements-in-bulk.fixed-rate`
