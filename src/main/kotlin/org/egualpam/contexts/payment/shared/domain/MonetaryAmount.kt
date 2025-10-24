@@ -46,5 +46,6 @@ data class MonetaryAmount(val value: BigInteger) {
         .let { MonetaryAmount(it) }
   }
 
+  fun add(amount: MonetaryAmount) = MonetaryAmount(this.value.add(amount.value))
   fun subtract(amount: MonetaryAmount) = MonetaryAmount(this.value.subtract(amount.value))
 }

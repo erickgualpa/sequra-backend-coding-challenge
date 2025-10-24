@@ -53,20 +53,20 @@ class Disbursement private constructor(
   }
 
   fun addMerchantAmount(amount: BigInteger) {
-    this.merchantAmount = this.merchantAmount.value.add(amount).let { MonetaryAmount(it) }
+    this.merchantAmount = this.merchantAmount.add(MonetaryAmount(amount))
   }
 
   fun subtractMerchantAmount(amount: BigInteger) {
-    this.merchantAmount = this.merchantAmount.value.subtract(amount).let { MonetaryAmount(it) }
+    this.merchantAmount = this.merchantAmount.subtract(MonetaryAmount(amount))
+
   }
 
   fun addCommissionFeeAmount(amount: BigInteger) {
-    this.commissionFeeAmount = this.commissionFeeAmount.value.add(amount).let { MonetaryAmount(it) }
+    this.commissionFeeAmount = this.commissionFeeAmount.add(MonetaryAmount(amount))
   }
 
   fun subtractCommissionFeeAmount(amount: BigInteger) {
-    this.commissionFeeAmount =
-        this.commissionFeeAmount.value.subtract(amount).let { MonetaryAmount(it) }
+    this.commissionFeeAmount = this.commissionFeeAmount.subtract(MonetaryAmount(amount))
   }
 
   fun id() = id
